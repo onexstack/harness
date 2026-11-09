@@ -1,0 +1,8 @@
+use: ci
+title: CI/CD Conventions
+short: 'Get CI/CD conventions: GitHub Actions pipelines, testing with -race, lint, SAST (govulncheck/CodeQL), coverage, Dependabot/Renovate, GoReleaser, AI code review'
+doc: ops/ci.md
+rules:
+    - id: ci-r01
+      level: mandatory
+      statement: -race：CI 必须跑（抓数据竞态——Go 的未定义行为）

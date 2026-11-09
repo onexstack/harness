@@ -1,0 +1,17 @@
+use: id-generation
+title: ID Generation Conventions
+short: 'Get ID generation conventions: resource ID format, reference ID patterns, and generation rules'
+doc: coding/id-generation-convention.md
+rules:
+    - id: id-generation-r01
+      level: reference
+      statement: 'All lowercase letters: user, order, blogpost User, ORDER, blog-post'
+    - id: id-generation-r02
+      level: reference
+      statement: 'Underscore separator: blogpost, accesstoken blog-post, accessToken'
+    - id: id-generation-r03
+      level: reference
+      statement: 'Short and semantic: post, user p, xyz'
+    - id: id-generation-r04
+      level: reference
+      statement: 'Singular form: user, order users, orders'

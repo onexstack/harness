@@ -1,0 +1,5 @@
+use: errorsx
+title: ErrorX Package Design
+short: 'Get the ErrorX error package design: struct definition, API, error wrapping, and integration patterns'
+doc: pkg/errorsx-package.md
+rules: []

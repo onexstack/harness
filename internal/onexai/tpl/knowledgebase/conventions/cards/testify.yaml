@@ -1,0 +1,5 @@
+use: testify
+title: Testify Conventions
+short: 'Get testify conventions: assert vs require, mock expectations and matchers, suite lifecycle, advanced assertions like Eventually and JSONEq'
+doc: coding/testify.md
+rules: []

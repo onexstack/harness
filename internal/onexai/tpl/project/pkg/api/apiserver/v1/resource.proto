@@ -1,0 +1,49 @@
+{{- $D := .Web -}}
+syntax = "proto3";
+
+package {{$D.Name}}.{{.M.APIVersion}};
+
+import "github.com/onexstack/onexmesh/pkg/proto/onexmesh/meta/v1/meta.proto";
+import "github.com/onexstack/onexmesh/pkg/proto/onexmesh/rest/v1/rest.proto";
+
+option go_package = "{{.M.ModuleName}}/pkg/api/{{$D.Name}}/{{.M.APIVersion}};{{.M.APIVersion}}";
+
+// 文件级默认 group/version，供本文件内的资源 message 复用。
+option (onexmesh.rest.v1.file) = {
+  group: "{{$D.Name}}"
+  version: "{{.M.APIVersion}}"
+};
+
+// Example 是一个示例 REST 资源，用来演示 onexmesh-client 生成的 SDK。
+message Example {
+  string apiVersion = 1;
+  string kind = 2;
+  onexmesh.meta.v1.ObjectMeta metadata = 3;
+  ExampleSpec spec = 4;
+  ExampleStatus status = 5;
+
+  option (onexmesh.rest.v1.resource) = {
+    plural: "examples"
+    namespaced: true
+  };
+}
+
+// ExampleList 是 Example 的列表类型。
+message ExampleList {
+  string apiVersion = 1;
+  string kind = 2;
+  onexmesh.meta.v1.ListMeta metadata = 3;
+  repeated Example items = 4;
+
+  option (onexmesh.rest.v1.list) = {};
+}
+
+// ExampleSpec 定义 Example 的期望状态。
+message ExampleSpec {
+  string message = 1;
+}
+
+// ExampleStatus 定义 Example 的当前状态。
+message ExampleStatus {
+  int32 replicas = 1;
+}

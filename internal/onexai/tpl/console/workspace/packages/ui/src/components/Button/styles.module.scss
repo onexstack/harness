@@ -1,0 +1,32 @@
+.button {
+  transition: all 0.2s ease-in-out;
+
+  &:hover {
+    transform: translateY(-1px);
+  }
+
+  &:active {
+    transform: translateY(0);
+  }
+}
+
+.dots {
+  display: inline-block;
+  margin-left: 4px;
+  animation: dots 1.4s infinite;
+}
+
+@keyframes dots {
+  0%,
+  20% {
+    opacity: 0;
+  }
+
+  40% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+  }
+}

@@ -1,0 +1,117 @@
+// MiniBlog API definition, including RPC interfaces for health checks, user management, and post management
+syntax = "proto3"; // Specifies the syntax version of this file for the compiler
+
+package {{.Web.Name}}.{{.M.APIVersion}};
+
+// 提供了一个标准的空消息类型 google.protobuf.Empty，适用于 RPC 方法不需要输入消息或输出消息的场景
+{{- if .Web.WithHealthz}}
+// 提供了一个标准的空消息类型 google.protobuf.Empty，适用于 RPC 方法不需要输入消息或输出消息的场景
+import "google/protobuf/empty.proto";
+// 定义当前服务所依赖的健康检查消息
+import "{{.Web.Name}}/{{.M.APIVersion}}/healthz.proto";
+{{- end}}
+{{- if .Web.WithUser}}
+// 定义当前服务所依赖的用户消息
+import "{{.Web.Name}}/{{.M.APIVersion}}/user.proto";
+{{- end}}
+{{- if eq .Web.WebFramework "grpc-gateway"}}
+// 用于声明 gRPC-Gateway HTTP 映射的注解
+import "google/api/annotations.proto";
+{{- end}}
+
+
+// Specifies the Go package path for the generated code from this protobuf file
+// Package path: {{.M.ModuleName}}/pkg/api/{{.Web.Name}}/{{.M.APIVersion}}, alias: {{.M.APIVersion}}
+option go_package = "{{.M.ModuleName}}/pkg/api/{{.Web.Name}}/{{.M.APIVersion}};{{.M.APIVersion}}";
+
+// {{.Web.GRPCServiceName}} defines a {{.Web.GRPCServiceName}} RPC service
+service {{.Web.GRPCServiceName}} {
+{{- if .Web.WithHealthz}}
+    // Healthz 健康检查
+    rpc Healthz(google.protobuf.Empty) returns (HealthzResponse) {
+    {{- if eq .Web.WebFramework "grpc-gateway"}}
+        option (google.api.http) = {
+            get: "/healthz"
+        };
+    {{- end}}
+    }
+{{end}}
+{{- if .Web.WithUser}}
+    // Login 用户登录
+    rpc Login(LoginRequest) returns (LoginResponse) {
+    {{- if eq .Web.WebFramework "grpc-gateway"}}
+        option (google.api.http) = {
+            post: "/login"
+            body: "*"
+        };
+    {{- end}}
+    }
+
+    // RefreshToken 刷新令牌
+    rpc RefreshToken(RefreshTokenRequest) returns (RefreshTokenResponse) {
+    {{- if eq .Web.WebFramework "grpc-gateway"}}
+        option (google.api.http) = {
+            post: "/refresh-token"
+            body: "*"
+        };
+    {{- end}}
+    }
+
+    // ChangePassword 修改密码
+    rpc ChangePassword(ChangePasswordRequest) returns (ChangePasswordResponse) {
+    {{- if eq .Web.WebFramework "grpc-gateway"}}
+        option (google.api.http) = {
+            put: "/users/{userID}/change-password"
+            body: "*"
+        };
+    {{- end}}
+    }
+
+    // CreateUser 创建用户
+    rpc CreateUser(CreateUserRequest) returns (CreateUserResponse) {
+    {{- if eq .Web.WebFramework "grpc-gateway"}}
+        option (google.api.http) = {
+            post: "/users"
+            body: "*"
+        };
+    {{- end}}
+    }
+
+    // UpdateUser 更新用户信息
+    rpc UpdateUser(UpdateUserRequest) returns (UpdateUserResponse) {
+    {{- if eq .Web.WebFramework "grpc-gateway"}}
+        option (google.api.http) = {
+            put: "/users/{userID}"
+            body: "*"
+        };
+    {{- end}}
+    }
+
+    // DeleteUser 删除用户
+    rpc DeleteUser(DeleteUserRequest) returns (DeleteUserResponse) {
+    {{- if eq .Web.WebFramework "grpc-gateway"}}
+        option (google.api.http) = {
+            delete: "/users/{userID}"
+        };
+    {{- end}}
+    }
+
+    // GetUser 获取用户信息
+    rpc GetUser(GetUserRequest) returns (GetUserResponse) {
+    {{- if eq .Web.WebFramework "grpc-gateway"}}
+        option (google.api.http) = {
+            get: "/users/{userID}"
+        };
+    {{- end}}
+    }
+
+    // ListUser 列出所有用户
+    rpc ListUser(ListUserRequest) returns (ListUserResponse) {
+    {{- if eq .Web.WebFramework "grpc-gateway"}}
+        option (google.api.http) = {
+            get: "/users"
+        };
+    {{- end}}
+    }
+{{- end}}
+}

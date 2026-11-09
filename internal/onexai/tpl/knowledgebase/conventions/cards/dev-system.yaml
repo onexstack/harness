@@ -1,0 +1,5 @@
+use: dev-system
+title: Development System Design
+short: 'Get the standardised development system design: the three-step methodology, convention catalog, and implementation strategy'
+doc: overview/development-standards-framework.md
+rules: []

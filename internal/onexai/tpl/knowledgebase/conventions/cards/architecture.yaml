@@ -1,0 +1,17 @@
+use: architecture
+title: Architecture Conventions
+short: 'Get Clean Architecture conventions: layered design, dependency rules, testability, and the miniblog reference implementation'
+doc: arch/software-architecture-convention.md
+rules:
+    - id: architecture-r01
+      level: recommended
+      statement: 'Extensibility: The architecture should support system evolution. With proper layering and modularization, features can be extended without full-system refactoring.'
+    - id: architecture-r02
+      level: mandatory
+      statement: 'The three layers shown are not a hard limit — layers can be added or removed as needed. However, the dependency direction is fixed: always unidirectional from top to bottom.'
+    - id: architecture-r03
+      level: mandatory
+      statement: 'The key to making Clean Architecture work is the dependency rule: code dependencies must flow from top to bottom, unidirectionally. This applies to code names, functions/methods, …'
+    - id: architecture-r04
+      level: mandatory
+      statement: 'Pattern 2 (Provider-Defined Interface / Service-Oriented): The inner component first provides the required capabilities (interfaces); the outer component can then call those capab…'

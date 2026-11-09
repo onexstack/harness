@@ -1,0 +1,5 @@
+use: performance
+title: Performance Optimization Conventions
+short: 'Get performance optimization conventions: profile before optimizing, allocation reduction, decision tree (if X bottleneck apply Y), GC tuning, hot-path optimization'
+doc: coding/performance.md
+rules: []

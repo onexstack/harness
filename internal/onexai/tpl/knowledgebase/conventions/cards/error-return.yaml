@@ -1,0 +1,40 @@
+use: error-return
+title: Error Return Conventions
+short: 'Get error return conventions: HTTP response patterns, semantic error codes, and error message security rules'
+doc: api/error-response-convention.md
+rules:
+    - id: error-return-r01
+      level: mandatory
+      statement: 'HTTP status code: Use actual status codes (200, 400, 404, 500, etc.), NOT always-200'
+    - id: error-return-r02
+      level: mandatory
+      statement: 'Error type: All errors must be ErrorX from onexstack/onexstack/pkg/errorsx'
+    - id: error-return-r03
+      level: reference
+      statement: 'Error code format: PlatformError.SpecificError (e.g., NotFound.UserNotFound)'
+    - id: error-return-r04
+      level: reference
+      statement: 'Response body: { "code": "...", "message": "..." } — flat object, NOT array'
+    - id: error-return-r05
+      level: reference
+      statement: 'Error origin: Use errno.ErrXXX at the error source; transparently pass through elsewhere'
+    - id: error-return-r06
+      level: mandatory
+      statement: 'Security: message MUST NOT contain sensitive data (IDs, IPs, usernames, internal paths)'
+    - id: error-return-r07
+      level: mandatory
+      statement: DO NOT return HTTP 200 for errors. ALWAYS return the appropriate HTTP status code.
+    - id: error-return-r08
+      level: mandatory
+      statement: 1 = Server error (operator must fix)
+    - id: error-return-r09
+      level: recommended
+      statement: 'Descriptive and grep-friendly: the code alone should indicate the problem'
+    - id: error-return-r10
+      level: mandatory
+      statement: 'At upper layers: you may wrap with fmt.Errorf("...: %w", err) to add location/parameter context, but do NOT re-assign a new errno.ErrXXX semantic code — the code is fixed at the s…'
+      check: {kind: go_ast, rule: error-wrap}
+    - id: error-return-r11
+      level: mandatory
+      statement: 库代码禁止 panic，返回 error 由调用方决定如何处置
+      check: {kind: go_ast, rule: no-panic}

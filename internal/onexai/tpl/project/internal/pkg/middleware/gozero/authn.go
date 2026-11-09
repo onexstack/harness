@@ -1,0 +1,52 @@
+package gozero
+
+import (
+	"context"
+	"log/slog"
+
+	"github.com/onexstack/onexstack/pkg/token"
+	"google.golang.org/grpc"
+
+	"{{.M.ModuleName}}/internal/pkg/contextx"
+	"{{.M.ModuleName}}/internal/pkg/errno"
+	"{{.M.ModuleName}}/internal/pkg/known"
+	"{{.M.ModuleName}}/internal/{{.Web.Name}}/model"
+)
+
+// UserRetriever 用于根据用户名获取用户信息的接口.
+type UserRetriever interface {
+	// GetUser 根据用户 ID 获取用户信息
+	GetUser(ctx context.Context, userID string) (*model.UserM, error)
+}
+
+// AuthnInterceptor 是一个 gRPC 拦截器，用于进行认证.
+func AuthnInterceptor(retriever UserRetriever) grpc.UnaryServerInterceptor {
+	return func(ctx context.Context, req any, _ *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (any, error) {
+		// 解析 JWT Token
+		userID, err := token.ParseRequest(ctx)
+		if err != nil {
+			slog.Error("failed to parse request", "error", err)
+			return nil, errno.ErrTokenInvalid.WithMessage("%s", err.Error())
+		}
+
+		slog.Info("token parsing successful", "user_id", userID)
+
+		user, err := retriever.GetUser(ctx, userID)
+		if err != nil {
+			return nil, errno.ErrUnauthenticated.WithMessage("%s", err.Error())
+		}
+
+		// 将用户信息存入上下文
+		//nolint: staticcheck
+		ctx = context.WithValue(ctx, known.XUsername, user.Username)
+		//nolint: staticcheck
+		ctx = context.WithValue(ctx, known.XUserID, userID)
+
+		// 供 log 和 contextx 使用
+		ctx = contextx.WithUserID(ctx, user.UserID)
+		ctx = contextx.WithUsername(ctx, user.Username)
+
+		// 继续处理请求
+		return handler(ctx, req)
+	}
+}

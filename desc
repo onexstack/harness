@@ -1,0 +1,16 @@
+请阅读internal/botserver/handler/bot.go代码，新增以下几个Lark事件类型。
+
+
+## 机器人进群 im.chat.member.bot.added_v1
+
+机器人进群后，需要创建SessionM记录
+
+## 机器人被移出群 im.chat.member.bot.deleted_v1、解散群 im.chat.disbanded_v1
+
+机器人被移除群或者群被解散时，请删除对应的SessionM记录
+
+## 用户进入与机器人的会话 im.chat.access_event.bot_p2p_chat_entered_v1
+
+使用Upsert的方式新建 SessionM记录。
+
+在实现时，不要进行很多防御性编程，造成代码臃肿，难以阅读

@@ -1,0 +1,24 @@
+use: logging
+title: Logging Conventions
+short: 'Get mandatory logging rules: English-only, structured KV format, log levels, past tense, no sensitive data'
+doc: coding/logging.md
+rules:
+    - id: logging-r01
+      level: mandatory
+      statement: 'Mandatory (强制): Rules that ALL components must follow'
+    - id: logging-r02
+      level: recommended
+      statement: 'Recommended (建议): Rules to follow selectively as needed'
+    - id: logging-r03
+      level: mandatory
+      statement: 'Note on capitalization: Log messages must start with a lowercase letter for compactness and consistency. A trailing period is not allowed; question marks (?) and exclamation marks…'
+    - id: logging-r04
+      level: reference
+      statement: '2a: Failure log format failed to <verb> + <something>, e.g., log.Errorw(err, "failed to initialize casbin adapter")'
+    - id: logging-r05
+      level: reference
+      statement: '2b: Success log format <verb> + <something>, e.g., log.Infow("initialize idempotent success")'
+    - id: logging-r06
+      level: mandatory
+      statement: 使用项目日志库（slog/klog）；禁止标准库 log.Print/Fatal 系列
+      check: {kind: go_ast, rule: no-log-stdlib}

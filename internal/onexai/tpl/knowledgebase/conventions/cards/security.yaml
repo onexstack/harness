@@ -1,0 +1,41 @@
+use: security
+title: Security Conventions
+short: 'Get Go security conventions: input validation, SQL/command injection prevention, and secure defaults'
+doc: coding/security.md
+rules:
+    - id: security-r01
+      level: reference
+      statement: 'Security in Go follows the principle of defense in depth: protect at multiple layers, validate all inputs, use secure defaults, and leverage the standard library''s security-aware …'
+    - id: security-r02
+      level: mandatory
+      statement: 'Use crypto/rand for randomness: Never math/rand for keys, tokens, or passwords'
+    - id: security-r03
+      level: reference
+      statement: 'AES-GCM for symmetric encryption: Authenticated encryption with built-in integrity check'
+    - id: security-r04
+      level: reference
+      statement: 'Argon2id for password hashing: Memory-hard algorithm, resistant to GPU attacks'
+    - id: security-r05
+      level: reference
+      statement: 'Constant-time comparison: crypto/subtle.ConstantTimeCompare for tokens, HMACs'
+    - id: security-r06
+      level: mandatory
+      statement: 'NEVER implement your own crypto: Use crypto/ and golang.org/x/crypto/'
+    - id: security-r07
+      level: reference
+      statement: 'Rotate keys: Hardcode no key lifetimes; build rotation into the design'
+    - id: security-r08
+      level: mandatory
+      statement: 'NEVER hardcode secrets: No API keys, passwords, tokens in source code'
+    - id: security-r09
+      level: reference
+      statement: 'Use environment variables: Secrets injected at deploy time'
+    - id: security-r10
+      level: reference
+      statement: 'Use secret manager: Vault, AWS Secrets Manager, GCP Secret Manager for production'
+    - id: security-r11
+      level: mandatory
+      statement: 'Redact secrets from logs: Never log keys, tokens, passwords, phone numbers, IPs'
+    - id: security-r12
+      level: reference
+      statement: '.gitignore sensitive files: .env, .pem, credentials.json'

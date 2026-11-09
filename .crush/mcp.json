@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "onexai": {
+      "command": "onexai",
+      "args": [
+        "mcp"
+      ]
+    }
+  }
+}

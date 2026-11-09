@@ -1,0 +1,8 @@
+use: observability
+title: 'Observability: Metrics & Tracing'
+short: 'Get observability conventions: metrics, distributed tracing, and the three-pillar model'
+doc: coding/observability-metrics-tracing.md
+rules:
+    - id: observability-r01
+      level: recommended
+      statement: '> Level: 建议 (Recommended). Observability is essential for production services. New projects should adopt these patterns from the start. Existing projects should add instrumentatio…'

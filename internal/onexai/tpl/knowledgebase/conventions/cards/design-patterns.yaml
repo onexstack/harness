@@ -1,0 +1,23 @@
+use: design-patterns
+title: Design Patterns Conventions
+short: 'Get design patterns conventions: functional options, constructors, error flow, resource management, graceful shutdown, resilience, data handling, streaming'
+doc: coding/design-patterns.md
+rules:
+    - id: design-patterns-r01
+      level: mandatory
+      statement: '强制规则（Review 阻断项）: 以下规则在 prd review 门禁中按 强制 执行（违例阻断提交）；其余模式与惯用法为 建议 级（review 给出提示但不阻断）。'
+    - id: design-patterns-r02
+      level: mandatory
+      statement: 以下规则在 prd review 门禁中按 强制 执行（违例阻断提交）；其余模式与惯用法为 建议 级（review 给出提示但不阻断）。
+    - id: design-patterns-r03
+      level: mandatory
+      statement: panic：本不该为 nil 的地方 nil 指针、违反不变量、init 期的 Must 构造器
+    - id: design-patterns-r04
+      level: mandatory
+      statement: .Close()/Flush() 错误：只读清理常用 defer f.Close()，但写/flush 资源在持久性重要时必须报告 close/flush 错误
+    - id: design-patterns-r05
+      level: mandatory
+      statement: 让非法状态不可表示——用类型强制不变量
+    - id: design-patterns-r06
+      level: reference
+      statement: 完整 58 模式参考（意图 / 适用 / 不适用 / Go 惯用代码）：onexai rag "<场景描述>"，语料位于 knowledgebase/design-patterns/ 的 9 个分类目录。

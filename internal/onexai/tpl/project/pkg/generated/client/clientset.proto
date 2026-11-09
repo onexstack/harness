@@ -1,0 +1,15 @@
+syntax = "proto3";
+
+package {{.Web.Name}}.clientset;
+
+import "github.com/onexstack/onexmesh/pkg/proto/onexmesh/rest/v1/rest.proto";
+
+option go_package = "{{.M.ModuleName}}/pkg/generated/{{.Web.SDKClientsetName}};{{.Web.SDKClientsetName}}";
+
+// Anchors the aggregated REST clientset (k8s client-go style) for this service.
+option (onexmesh.rest.v1.clientset) = {
+  name: "{{.Web.SDKClientsetName}}"
+  groups: [
+    {group: "{{.Web.Name}}" version: "{{.M.APIVersion}}"}
+  ]
+};

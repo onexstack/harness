@@ -1,0 +1,22 @@
+{
+  "common": {
+    "confirm": "Confirm",
+    "cancel": "Cancel",
+    "save": "Save",
+    "delete": "Delete",
+    "edit": "Edit",
+    "add": "Add",
+    "search": "Search",
+    "reset": "Reset",
+    "loading": "Loading...",
+    "success": "Operation successful",
+    "error": "Operation failed"
+  },
+  "menu": {
+    "dashboard": "Dashboard"
+  },
+  "dashboard": {
+    "title": "Dashboard",
+    "welcome": "Welcome to __NAME__"
+  }
+}

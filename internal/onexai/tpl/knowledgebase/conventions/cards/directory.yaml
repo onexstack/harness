@@ -1,0 +1,11 @@
+use: directory
+title: Directory Structure Conventions
+short: 'Get directory structure conventions: cmd/, internal/, pkg/ layout, naming, and file organisation rules'
+doc: arch/directory-structure-convention.md
+rules:
+    - id: directory-r01
+      level: mandatory
+      statement: All main entry-point files must be placed under the cmd/ directory.
+    - id: directory-r02
+      level: recommended
+      statement: To keep import paths short, directory names should be as brief as possible while remaining readable and understandable.

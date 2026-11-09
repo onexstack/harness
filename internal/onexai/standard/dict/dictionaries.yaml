@@ -1,0 +1,213 @@
+# 中央字典（源自 fz-new 00a-中央字典与分级总表.md）
+#
+# 唯一事实源（SSOT）。命名映射全字典、组件类型、环境/地域、中间件角色、
+# 通用缩写、tier 与 P/S/D 分级表。其余规范文档只引用本文，不再各自定义。
+# 新增取值：先改本文件，再同步引用处（00a §一 约定）。
+
+bu:
+  - id: infra
+    name: 基础架构部
+    product_lines:
+      - id: zcloud
+        subdomains:
+          - { id: platform, namespace: infra-platform }
+          - { id: onex, namespace: infra-onex }
+          - { id: mw, namespace: infra-mw }
+          - { id: obs, namespace: infra-obs }
+          - { id: iam, namespace: infra-iam }
+          - { id: gateway, namespace: infra-gateway }
+          - { id: devops, namespace: infra-devops }
+          - { id: llmops, namespace: infra-llmops }
+      - id: sec
+        subdomains:
+          - { id: bastion, namespace: infra-bastion }
+          - { id: vault, namespace: infra-vault }
+      - id: net
+        subdomains:
+          - { id: dns, namespace: infra-dns }
+          - { id: lb, namespace: infra-lb }
+      - id: data
+        subdomains:
+          - { id: warehouse, namespace: infra-warehouse }
+      - id: storage
+        subdomains:
+          - { id: oss, namespace: infra-oss }
+  - id: qingshu
+    name: 情书婚恋事业部
+    product_lines:
+      - id: app
+        subdomains:
+          - { id: match, namespace: qingshu-match }
+          - { id: chat, namespace: qingshu-chat }
+          - { id: live, namespace: qingshu-live }
+          - { id: moments, namespace: qingshu-moments }
+          - { id: user, namespace: qingshu-user }
+      - id: web
+        subdomains:
+          - { id: web, namespace: qingshu-web }
+      - id: mini
+        subdomains:
+          - { id: mini, namespace: qingshu-mini }
+      - id: matchmaker
+        subdomains:
+          - { id: crm, namespace: qingshu-crm }
+      - id: events
+        subdomains:
+          - { id: events, namespace: qingshu-events }
+      - id: vip
+        subdomains:
+          - { id: vip, namespace: qingshu-vip }
+  - id: edu
+    name: 技术教育事业部
+    product_lines:
+      - id: ocloud
+        subdomains:
+          - id: onex
+            namespace: edu-onex
+            services:
+              - ox-jobserver
+              - ox-webserver
+      - id: course
+        subdomains:
+          - { id: student, namespace: edu-student }
+          - { id: instructor, namespace: edu-instructor }
+          - { id: live, namespace: edu-live }
+          - { id: quiz, namespace: edu-quiz }
+          - { id: credential, namespace: edu-credential }
+      - id: bootcamp
+        subdomains:
+          - { id: bootcamp, namespace: edu-bootcamp }
+      - id: enterprise
+        subdomains:
+          - { id: b2b, namespace: edu-b2b }
+      - id: cert
+        subdomains:
+          - { id: exam, namespace: edu-exam }
+      - id: community
+        subdomains:
+          - { id: community, namespace: edu-community }
+  - id: shared
+    name: 公共中台
+    product_lines:
+      - id: ""
+        subdomains:
+          - { id: iam, namespace: shared-iam }
+          - { id: pay, namespace: shared-pay }
+          - { id: msg, namespace: shared-msg }
+          - { id: user, namespace: shared-user }
+          - { id: file, namespace: shared-file }
+  - id: corp
+    name: 职能运营线
+    product_lines:
+      - id: hr
+        subdomains:
+          - { id: hr, namespace: corp-hr }
+      - id: finance
+        subdomains:
+          - { id: finance, namespace: corp-finance }
+      - id: legal
+        subdomains:
+          - { id: legal, namespace: corp-legal }
+      - id: admin
+        subdomains:
+          - { id: admin, namespace: corp-admin }
+      - id: strategy
+        subdomains:
+          - { id: strategy, namespace: corp-strategy }
+      - id: pm
+        subdomains:
+          - { id: pm, namespace: corp-pm }
+      - id: itsm
+        subdomains:
+          - { id: itsm, namespace: corp-itsm }
+
+env:
+  - { id: dev, name: 开发 }
+  - { id: test, name: 测试 }
+  - { id: stg, name: 预发布, alias: [pre] }
+  - { id: prod, name: 生产 }
+
+region:
+  - { id: sh, name: 上海 }
+  - { id: bj, name: 北京 }
+  - { id: gz, name: 广州 }
+  - { id: sz, name: 深圳 }
+  - { id: hk, name: 香港 }
+  - { id: sg, name: 新加坡 }
+
+resource_type:
+  - { id: vm, name: 虚拟机/节点 }
+  - { id: gpu, name: GPU 节点 }
+  - { id: mysql, name: MySQL }
+  - { id: pg, name: PostgreSQL }
+  - { id: mongo, name: MongoDB }
+  - { id: redis, name: Redis }
+  - { id: es, name: Elasticsearch }
+  - { id: ck, name: ClickHouse }
+  - { id: kafka, name: Kafka }
+  - { id: mq, name: 其他消息队列 }
+  - { id: oss, name: 对象存储, global_unique: true }
+  - { id: nas, name: 文件存储 }
+  - { id: disk, name: 块存储/云盘 }
+  - { id: lb, name: 负载均衡 }
+  - { id: sg, name: 安全组 }
+  - { id: vpc, name: VPC, seq_exempt: true }
+  - { id: subnet, name: 子网 }
+  - { id: eip, name: 弹性 IP }
+  - { id: nat, name: NAT 网关, seq_exempt: true }
+  - { id: cert, name: 证书, global_unique: true }
+  - { id: dns, name: 域名/DNS, global_unique: true }
+  - { id: key, name: 密钥 }
+
+role:
+  - bootstrap
+  - broker
+  - controller
+  - master
+  - replica
+  - data
+
+abbrev:
+  - { id: mw, full: middleware }
+  - { id: obs, full: observability }
+  - { id: gw, full: gateway }
+  - { id: mon, full: monitoring }
+  - { id: prod, full: production }
+  - { id: stg, full: staging }
+  - { id: dev, full: development }
+  - { id: test, full: test }
+  - { id: k8s, full: kubernetes }
+  - { id: db, full: database }
+  - { id: mq, full: message queue }
+  - { id: iam, full: identity & access }
+  - { id: devops, full: devops }
+  - { id: llmops, full: llmops }
+
+tier:
+  - system
+  - platform
+  - shared
+  - business
+
+grade:
+  business:
+    columns: [业务级别, 定义, 可用性 SLO, 延迟 P99, RTO, RPO, 副本数, 发布策略, 备份保留]
+    rows:
+      - ["P0 核心", "中断导致收入损失或品牌重大影响", "99.99%", "≤ 500ms", "≤ 5min", "≤ 1min", "≥ 3", "灰度/蓝绿", "30 天异地 OSS"]
+      - ["P1 重要", "影响主要功能但有降级方案", "99.95%", "≤ 1s", "≤ 30min", "≤ 5min", "≥ 3", "灰度", "14 天同地域 OSS"]
+      - ["P2 一般", "影响体验但不影响核心交易", "99.9%", "≤ 2s", "≤ 2h", "≤ 30min", "≥ 2", "滚动", "14 天同地域 OSS"]
+      - ["P3 次要", "内部工具或非实时功能", "99.5%", "≤ 5s", "≤ 24h", "≤ 24h", "≥ 1", "滚动", "定期备份"]
+  alert:
+    columns: [严重度, 定义, 响应时间, 通知方式]
+    rows:
+      - ["S0 紧急", "P0 业务不可用或严重受损", "5 分钟", "电话 + 短信 + 飞书 @所有人"]
+      - ["S1 严重", "P0 降级或 P1 不可用", "15 分钟", "短信 + 飞书 @值班"]
+      - ["S2 警告", "潜在风险，需关注", "2 小时", "飞书群通知"]
+      - ["S3 提示", "信息类，无需立即处理", "下个工作日", "飞书群通知（静默时段不通知）"]
+  data:
+    columns: [级别, 定义, 示例, 加密要求, 访问控制, 保留期]
+    rows:
+      - ["D4 绝密", "泄露导致重大损失", "支付密码、私钥、密钥", "传输 + 存储 + 字段级加密，HSM 托管", "仅授权人员，全量审计", "按业务需要"]
+      - ["D3 机密", "泄露导致严重损失", "身份证、手机号、银行卡", "传输 + 存储加密，字段级脱敏", "审批 + 最小权限", "≤ 业务需要 + 法规要求"]
+      - ["D2 内部", "仅限内部访问", "业务数据、运营数据", "传输加密", "内部员工按需访问", "≤ 3 年"]
+      - ["D1 公开", "可公开访问", "官网内容、公开文档", "无特殊要求（HTTPS）", "公开访问", "永久"]

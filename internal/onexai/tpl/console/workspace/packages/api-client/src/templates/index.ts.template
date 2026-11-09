@@ -1,0 +1,9 @@
+/**
+ * API 模块入口
+ *
+ * 首次生成后可自定义，重新生成时不会覆盖
+ * API 配置在 app.config.tsx 的 api 字段中
+ */
+
+// 自动生成的 API SDK 和类型
+export * from './generated';

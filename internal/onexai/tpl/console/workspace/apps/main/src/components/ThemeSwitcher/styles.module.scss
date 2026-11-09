@@ -1,0 +1,35 @@
+.switcher {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.iconWrapper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+  border-radius: 10px;
+  transition: all 0.3s ease;
+
+  &:hover {
+    box-shadow: 0 4px 12px rgb(251 191 36 / 30%);
+    transform: scale(1.08);
+  }
+
+  &.dark {
+    background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+
+    &:hover {
+      box-shadow: 0 4px 12px rgb(30 41 59 / 40%);
+    }
+  }
+}
+
+.icon {
+  font-size: 18px;
+  line-height: 1;
+}

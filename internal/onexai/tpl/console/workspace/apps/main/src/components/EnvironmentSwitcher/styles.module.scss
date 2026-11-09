@@ -1,0 +1,102 @@
+.switcher {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  height: 36px;
+  padding: 0 8px;
+  cursor: pointer;
+  border-radius: 10px;
+  transition: background-color 0.2s;
+
+  &:hover {
+    background-color: rgb(0 0 0 / 4%);
+  }
+}
+
+.envTag {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 500;
+  border-radius: 4px;
+}
+
+.icon {
+  font-size: 12px;
+  color: #6b7280;
+}
+
+// 下拉菜单样式
+.dropdown {
+  :global {
+    .ant-dropdown-menu {
+      padding: 6px;
+      border-radius: 10px;
+      box-shadow:
+        0 6px 16px 0 rgb(0 0 0 / 8%),
+        0 3px 6px -4px rgb(0 0 0 / 12%);
+    }
+
+    .ant-dropdown-menu-item {
+      padding: 0;
+      border-radius: 6px;
+
+      &:hover {
+        background: #f5f7fa;
+      }
+    }
+  }
+}
+
+.menuItem {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-width: 160px;
+  padding: 10px 14px;
+}
+
+.envDot {
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.envName {
+  flex: 1;
+  font-size: 14px;
+  color: #374151;
+}
+
+.checkmark {
+  font-size: 14px;
+  font-weight: 600;
+  color: #1677ff;
+}
+
+// 暗色主题适配
+:global(.dark) {
+  .switcher {
+    &:hover {
+      background-color: rgb(255 255 255 / 8%);
+    }
+  }
+
+  .icon {
+    color: #9ca3af;
+  }
+
+  .dropdown {
+    :global {
+      .ant-dropdown-menu-item {
+        &:hover {
+          background: rgb(255 255 255 / 8%);
+        }
+      }
+    }
+  }
+
+  .envName {
+    color: #e5e7eb;
+  }
+}

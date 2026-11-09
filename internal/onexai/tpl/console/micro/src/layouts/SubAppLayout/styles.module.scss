@@ -1,0 +1,178 @@
+.layout {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  background: #fff;
+}
+
+// Header 样式（独立运行模式）
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 56px;
+  padding: 0 24px;
+  background: linear-gradient(180deg, #fff 0%, #fafbfc 100%);
+  border-bottom: 1px solid #e8ecf0;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 4%);
+}
+
+.headerLeft {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.headerLogo {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 6px 12px;
+  cursor: pointer;
+  border-radius: 8px;
+  transition: all 0.2s ease;
+
+  &:hover {
+    background: rgb(22 119 255 / 4%);
+
+    .headerLogoIcon {
+      box-shadow: 0 4px 16px rgb(22 119 255 / 25%);
+      transform: scale(1.05);
+    }
+  }
+}
+
+.headerLogoIcon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  background: linear-gradient(135deg, #1677ff 0%, #4096ff 50%, #69b1ff 100%);
+  border-radius: 8px;
+  box-shadow: 0 3px 10px rgb(22 119 255 / 20%);
+  transition: all 0.3s ease;
+}
+
+.headerLogoGlyph {
+  font-family:
+    'SF Pro Display',
+    -apple-system,
+    BlinkMacSystemFont,
+    sans-serif;
+  font-size: 18px;
+  font-weight: 700;
+  color: #fff;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 15%);
+}
+
+.headerLogoText {
+  font-family:
+    'SF Pro Display',
+    -apple-system,
+    BlinkMacSystemFont,
+    sans-serif;
+  font-size: 18px;
+  font-weight: 700;
+  color: #1f2937;
+  letter-spacing: -0.3px;
+}
+
+.headerRight {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.userInfo {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 6px 12px 6px 8px;
+  cursor: pointer;
+  border-radius: 20px;
+  transition: background 0.2s;
+
+  &:hover {
+    background: rgba(0, 0, 0, 0.04);
+  }
+}
+
+.userName {
+  font-size: 14px;
+  font-weight: 500;
+  color: #374151;
+}
+
+// 内部布局（Sider + Content）
+.innerLayout {
+  flex: 1;
+  background: #fff;
+}
+
+.sider {
+  background: #fff !important;
+
+  :global(.ant-layout-sider-children) {
+    display: flex;
+    flex-direction: column;
+  }
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 48px;
+  background: linear-gradient(135deg, #1677ff 0%, #4096ff 100%);
+}
+
+.logoIcon {
+  font-size: 16px;
+  font-weight: 700;
+  color: #fff;
+  letter-spacing: 1px;
+}
+
+.logoText {
+  font-size: 14px;
+  font-weight: 600;
+  color: #fff;
+  white-space: nowrap;
+}
+
+.menu {
+  flex: 1;
+  border-right: none !important;
+
+  :global(.ant-menu-item) {
+    margin: 2px 0;
+  }
+
+  :global(.ant-menu-item-selected) {
+    background: #e6f4ff !important;
+  }
+}
+
+.trigger {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 40px;
+  color: rgba(0, 0, 0, 0.65);
+  cursor: pointer;
+  transition: color 0.2s;
+
+  &:hover {
+    color: #1677ff;
+  }
+}
+
+.content {
+  padding: 16px;
+  overflow-y: auto;
+  background: #f5f7fa;
+}

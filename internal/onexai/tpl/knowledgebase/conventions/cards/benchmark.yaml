@@ -1,0 +1,8 @@
+use: benchmark
+title: Benchmarking Conventions
+short: 'Get benchmarking conventions: writing benchmarks with b.Loop, running with benchstat, profiling from benchmarks, documenting results in commits, CI regression detection'
+doc: coding/benchmark.md
+rules:
+    - id: benchmark-r01
+      level: mandatory
+      statement: 同一瓶颈存在多个竞争优化假设时，每个变体在独立 worktree（EnterWorktree）中实现，避免代码冲突。但benchmark 必须串行运行——并发运行共享同一 CPU，噪声邻居效应污染 ns/op。实现可并行（隔离 worktree），测量不可并行（共享硬件）。

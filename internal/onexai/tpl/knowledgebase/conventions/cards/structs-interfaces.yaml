@@ -1,0 +1,8 @@
+use: structs-interfaces
+title: Structs & Interfaces Design
+short: 'Get struct & interface design conventions: small interfaces, consumer-side definition, and abstraction'
+doc: coding/structs-interfaces.md
+rules:
+    - id: structs-interfaces-r01
+      level: recommended
+      statement: '> Level: 建议 (Recommended). Following these patterns leads to decoupled, testable Go code. Deviations are allowed with documented justification.'

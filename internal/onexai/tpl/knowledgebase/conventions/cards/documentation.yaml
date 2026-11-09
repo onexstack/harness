@@ -1,0 +1,8 @@
+use: documentation
+title: Documentation Conventions
+short: 'Get documentation conventions: godoc comments, README structure, CONTRIBUTING, CHANGELOG (Keep a Changelog), Example tests, API docs, llms.txt'
+doc: coding/documentation.md
+rules:
+    - id: documentation-r01
+      level: mandatory
+      statement: 看到就删的反模式：纯复述注释（godoc 要求名字作前缀，但禁止止步于此）、签名复述、营销词汇、无据未来声明、空洞过渡、模板填充。

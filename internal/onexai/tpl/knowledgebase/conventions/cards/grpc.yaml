@@ -1,0 +1,5 @@
+use: grpc
+title: gRPC Conventions
+short: 'Get gRPC conventions: proto organization, server/client implementation, interceptors, status code errors, TLS/mTLS, bufconn testing, streaming RPCs'
+doc: api/grpc.md
+rules: []

@@ -1,0 +1,22 @@
+{
+  "common": {
+    "confirm": "确定",
+    "cancel": "取消",
+    "save": "保存",
+    "delete": "删除",
+    "edit": "编辑",
+    "add": "新增",
+    "search": "搜索",
+    "reset": "重置",
+    "loading": "加载中...",
+    "success": "操作成功",
+    "error": "操作失败"
+  },
+  "menu": {
+    "dashboard": "仪表盘"
+  },
+  "dashboard": {
+    "title": "仪表盘",
+    "welcome": "欢迎使用 __NAME__"
+  }
+}

@@ -1,0 +1,5 @@
+use: onexstack
+title: OneXStack Package Catalog
+short: 'Get the complete onexstack package catalog: all reusable packages with APIs, signatures, and usage patterns'
+doc: pkg/onexstack.md
+rules: []

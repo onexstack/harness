@@ -1,0 +1,14 @@
+use: concurrency
+title: Concurrency Conventions
+short: 'Get Go concurrency conventions: goroutine ownership, channel patterns, and race avoidance'
+doc: coding/concurrency.md
+rules:
+    - id: concurrency-r01
+      level: mandatory
+      statement: 'Warning: Concurrent map read/write causes a hard crash (fatal error: concurrent map read and map write). Never access a map from multiple goroutines without synchronization.'
+    - id: concurrency-r02
+      level: recommended
+      statement: '[ ] Should this be synchronous instead? — don''t add concurrency without measured need'
+    - id: concurrency-r03
+      level: mandatory
+      statement: '> Level: 强制 (Mandatory). Concurrency bugs are among the hardest to reproduce and debug. These rules must be followed in all projects that use goroutines.'

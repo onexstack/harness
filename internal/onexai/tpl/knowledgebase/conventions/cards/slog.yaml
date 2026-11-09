@@ -1,0 +1,20 @@
+use: slog
+title: Slog Conventions
+short: 'Get log/slog conventions: context-aware logging, flat key-value pairs, snake_case keys, sensitive data protection'
+doc: coding/slog.md
+rules:
+    - id: slog-r01
+      level: mandatory
+      statement: All log calls must use flat key-value pairs. Never use structured helpers like slog.String(), slog.Int(), or slog.Any().
+    - id: slog-r02
+      level: mandatory
+      statement: 'When logging an error, always use "error" as the key:'
+    - id: slog-r03
+      level: mandatory
+      statement: All log key-value keys must use snakecase naming.
+    - id: slog-r04
+      level: mandatory
+      statement: Secrets, certificates, tokens, passwords, and other sensitive information must never be logged in plaintext. Use secretutil.TruncateSecret() from onexstack/onexstack/pkg/util/secr…
+    - id: slog-r05
+      level: mandatory
+      statement: 'Rule: Always call secretutil.TruncateSecret() on any secret material before passing it to a log call.'

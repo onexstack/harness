@@ -1,0 +1,215 @@
+/**
+ * LoginPage Styles
+ */
+
+.loginPage {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  padding: 24px;
+  overflow: hidden;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+}
+
+.background {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+
+.loginContainer {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 400px;
+  padding: 40px;
+  background: rgb(255 255 255 / 95%);
+  border-radius: 16px;
+  box-shadow:
+    0 25px 50px -12px rgb(0 0 0 / 25%),
+    0 0 0 1px rgb(255 255 255 / 10%);
+  backdrop-filter: blur(10px);
+}
+
+.logo {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 24px;
+
+  img,
+  svg {
+    max-width: 120px;
+    max-height: 60px;
+    object-fit: contain;
+  }
+}
+
+.title {
+  margin: 0 0 8px;
+  font-size: 28px;
+  font-weight: 700;
+  color: #1a1a2e;
+  text-align: center;
+  letter-spacing: -0.5px;
+}
+
+.subtitle {
+  margin: 0 0 32px;
+  font-size: 14px;
+  color: #6b7280;
+  text-align: center;
+}
+
+.form {
+  margin-bottom: 0;
+}
+
+.input {
+  height: 48px;
+  font-size: 15px;
+  border-radius: 8px;
+
+  &:focus,
+  &:hover {
+    border-color: #667eea;
+  }
+}
+
+.inputIcon {
+  color: #9ca3af;
+}
+
+.loginButton {
+  height: 48px;
+  font-size: 16px;
+  font-weight: 600;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  border: none;
+  border-radius: 8px;
+  transition: all 0.3s ease;
+
+  &:hover {
+    box-shadow: 0 4px 12px rgb(102 126 234 / 40%);
+    transform: translateY(-1px);
+  }
+
+  &:active {
+    transform: translateY(0);
+  }
+}
+
+.divider {
+  margin: 24px 0;
+
+  span {
+    font-size: 13px;
+    color: #9ca3af;
+  }
+
+  &::before,
+  &::after {
+    border-color: #e5e7eb;
+  }
+}
+
+.oidcButton {
+  height: 48px;
+  font-size: 15px;
+  font-weight: 500;
+  color: #374151;
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  transition: all 0.3s ease;
+
+  &:hover {
+    color: #667eea;
+    background: #f8faff;
+    border-color: #667eea;
+  }
+
+  :global(.anticon) {
+    margin-right: 8px;
+  }
+}
+
+.footer {
+  padding-top: 24px;
+  margin-top: 24px;
+  font-size: 13px;
+  color: #6b7280;
+  text-align: center;
+  border-top: 1px solid #e5e7eb;
+}
+
+/* 深色模式支持 */
+:global(.dark) {
+  .loginContainer {
+    background: rgb(30 30 46 / 95%);
+  }
+
+  .title {
+    color: #f9fafb;
+  }
+
+  .subtitle {
+    color: #9ca3af;
+  }
+
+  .input {
+    color: #f9fafb;
+    background: rgb(255 255 255 / 5%);
+    border-color: rgb(255 255 255 / 10%);
+
+    &::placeholder {
+      color: #6b7280;
+    }
+
+    &:focus,
+    &:hover {
+      background: rgb(255 255 255 / 8%);
+      border-color: #667eea;
+    }
+  }
+
+  .divider {
+    &::before,
+    &::after {
+      border-color: rgb(255 255 255 / 10%);
+    }
+  }
+
+  .oidcButton {
+    color: #f9fafb;
+    background: rgb(255 255 255 / 5%);
+    border-color: rgb(255 255 255 / 10%);
+
+    &:hover {
+      color: #667eea;
+      background: rgb(102 126 234 / 10%);
+      border-color: #667eea;
+    }
+  }
+
+  .footer {
+    color: #9ca3af;
+    border-color: rgb(255 255 255 / 10%);
+  }
+}
+
+/* 响应式 */
+@media (width <= 480px) {
+  .loginPage {
+    padding: 16px;
+  }
+
+  .loginContainer {
+    padding: 24px;
+  }
+
+  .title {
+    font-size: 24px;
+  }
+}

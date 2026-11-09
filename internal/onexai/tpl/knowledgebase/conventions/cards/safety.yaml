@@ -1,0 +1,11 @@
+use: safety
+title: Safety & Defensive Coding
+short: 'Get Go safety conventions: nil traps, panic prevention, and defensive coding'
+doc: coding/safety.md
+rules:
+    - id: safety-r01
+      level: mandatory
+      statement: 'The Nil Interface Trap (强制): Interfaces store (type, value). An interface is nil only when BOTH are nil. Returning a typed nil pointer sets the type descriptor, making it non-nil:'
+    - id: safety-r02
+      level: mandatory
+      statement: '> Level: 强制 (Mandatory). Safety bugs are among the hardest to reproduce. These rules prevent the most common Go runtime panics and silent data corruption patterns.'

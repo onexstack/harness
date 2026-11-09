@@ -1,0 +1,8 @@
+use: viper
+title: Viper Conventions
+short: 'Get viper conventions: layered precedence (flag > env > file > KV > default), BindPFlag, env binding with key replacer, Unmarshal with mapstructure tags, hot reload, test isolation'
+doc: coding/viper.md
+rules:
+    - id: viper-r01
+      level: mandatory
+      statement: viper.Sub("database") 返回作用域到前缀的新 viper.Viper，键不存在时返回 nil——调用前必须 nil 检查。优先用 UnmarshalKey("database", &dbCfg) 彻底避免 nil 风险。

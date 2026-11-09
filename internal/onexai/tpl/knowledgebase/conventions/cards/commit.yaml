@@ -1,0 +1,35 @@
+use: commit
+title: Commit Conventions
+short: 'Get commit conventions: Conventional Commits format, branching strategy, and merge request guidelines'
+doc: ops/commit-convention.md
+rules:
+    - id: commit-r01
+      level: mandatory
+      statement: scope must be enclosed in parentheses ()
+    - id: commit-r02
+      level: mandatory
+      statement: Colon and space must follow <type>[<scope>]
+    - id: commit-r03
+      level: mandatory
+      statement: 'Key rule: types must be consistent across the entire project.'
+    - id: commit-r04
+      level: mandatory
+      statement: Describes the area of impact; must be a noun
+    - id: commit-r05
+      level: recommended
+      statement: Scope should NOT be too specific — too many scopes are hard to maintain and misclassification defeats the purpose
+    - id: commit-r06
+      level: mandatory
+      statement: Must start with a lowercase verb in present tense imperative (e.g., add, not added or adds)
+    - id: commit-r07
+      level: mandatory
+      statement: Must NOT end with a period
+    - id: commit-r08
+      level: mandatory
+      statement: Must start with a verb in present tense imperative (same as subject)
+    - id: commit-r09
+      level: mandatory
+      statement: Must include the motivation for the change and what changed vs. the previous state
+    - id: commit-r10
+      level: mandatory
+      statement: Break commits logically — do not batch unrelated changes

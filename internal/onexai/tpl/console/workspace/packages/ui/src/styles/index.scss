@@ -1,0 +1,51 @@
+// 全局样式
+@use 'variables' as *;
+@use 'mixins' as *;
+
+// 重置样式
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+// 滚动条样式
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #f1f1f1;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #c1c1c1;
+  border-radius: 4px;
+
+  &:hover {
+    background: #a1a1a1;
+  }
+}
+
+// 通用工具类
+.text-ellipsis {
+  @include ellipsis;
+}
+
+.text-ellipsis-2 {
+  @include ellipsis-lines(2);
+}
+
+.text-ellipsis-3 {
+  @include ellipsis-lines(3);
+}
+
+.flex-center {
+  @include flex-center;
+}
+
+.flex-between {
+  @include flex-between;
+}

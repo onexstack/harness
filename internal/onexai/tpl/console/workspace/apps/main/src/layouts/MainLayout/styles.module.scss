@@ -1,0 +1,185 @@
+.layout {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  background: #f5f7fa;
+}
+
+// Header 样式
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 64px;
+  padding: 0 24px;
+  background: linear-gradient(180deg, #fff 0%, #fafbfc 100%);
+  border-bottom: 1px solid #e8ecf0;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 4%);
+}
+
+.headerLeft {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+// Logo 样式
+.logo {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 8px 12px;
+  cursor: pointer;
+  border-radius: 10px;
+  transition: all 0.2s ease;
+
+  &:hover {
+    background: rgb(22 119 255 / 4%);
+
+    .logoIcon {
+      box-shadow: 0 6px 20px rgb(22 119 255 / 25%);
+      transform: scale(1.05);
+    }
+  }
+}
+
+.logoIcon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  background: linear-gradient(135deg, #1677ff 0%, #4096ff 50%, #69b1ff 100%);
+  border-radius: 10px;
+  box-shadow: 0 4px 12px rgb(22 119 255 / 20%);
+  transition: all 0.3s ease;
+}
+
+.logoGlyph {
+  font-family:
+    'SF Pro Display',
+    -apple-system,
+    BlinkMacSystemFont,
+    sans-serif;
+  font-size: 20px;
+  font-weight: 700;
+  color: #fff;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 15%);
+}
+
+.logoText {
+  font-family:
+    'SF Pro Display',
+    -apple-system,
+    BlinkMacSystemFont,
+    sans-serif;
+  font-size: 22px;
+  font-weight: 700;
+  color: #1f2937;
+  letter-spacing: -0.5px;
+}
+
+// 首页按钮
+.homeBtn {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  height: 40px;
+  padding: 0 16px;
+  margin-left: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  color: #4b5563;
+  border-radius: 8px;
+
+  &:hover {
+    color: #1677ff !important;
+    background: #f0f5ff !important;
+  }
+
+  &.active {
+    color: #1677ff !important;
+    background: linear-gradient(135deg, #e6f4ff 0%, #f0f7ff 100%) !important;
+  }
+}
+
+// Header 右侧
+.headerRight {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+// 分隔线
+.divider {
+  width: 1px;
+  height: 24px;
+  margin: 0 4px;
+  background: #e8ecf0;
+}
+
+// 用户信息
+.userInfo {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 6px 12px 6px 8px;
+  cursor: pointer;
+  border-radius: 24px;
+}
+
+.userName {
+  font-size: 14px;
+  font-weight: 500;
+  color: #374151;
+}
+
+// 主内容区域
+.content {
+  flex: 1;
+  padding: 24px;
+  background: #f5f7fa;
+}
+
+// 子应用内容区域（无 padding）
+.subAppContent {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+}
+
+// Footer 样式
+.footer {
+  padding: 16px 24px;
+  text-align: center;
+  background: #fff;
+  border-top: 1px solid #e8ecf0;
+}
+
+.footerContent {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  color: #8c8c8c;
+}
+
+.footerDivider {
+  color: #d9d9d9;
+}
+
+.copyright {
+  color: #8c8c8c;
+}
+
+.version {
+  padding: 2px 8px;
+  font-size: 12px;
+  color: #8c8c8c;
+  background: #f5f5f5;
+  border-radius: 4px;
+}

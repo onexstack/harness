@@ -1,0 +1,75 @@
+# 只打包**本机已交叉编译好的**产物，不在容器里跑 go build。
+#
+# 为什么需要这一份：下面那份 Dockerfile 的 builder 是 golang:1.27.0，来自 Docker Hub
+# 或需要容器内联网跑 go mod download；本机与集群构建环境都到不了那里。这条路子与
+# onex 仓的 build/docker/*/Dockerfile.runtime-only 是同一条（见 onex/onex/helm.md §3.2）：
+#
+#   make build PLATFORM=linux_amd64            # 本机 CGO_ENABLED=0 交叉编译
+#   docker buildx build --platform linux/amd64 \
+#     --file build/docker/harness/Dockerfile.runtime-only \
+#     --build-arg ENV=prod --tag <registry>/harness:<tag> --push .
+#
+# 刻意不写 "# syntax="：BuildKit 会直奔 Docker Hub 解析那个 frontend 镜像，而内嵌的
+# 前端已经支持这里用到的全部指令。
+#
+# CGO 必须关： harness 这套用 modernc.org/sqlite（CGO_ENABLED=0 friendly），而
+# go-m1cpu 在开着 CGO 时会 SIGSEGV。make 的默认值就是 0（scripts/make-rules/golang.mk）。
+
+# =============================================================================
+# 0) Global Arguments (Must precede the first FROM instruction)
+# =============================================================================
+ARG ENV=prod
+
+# =============================================================================
+# 1) Base Images Preparation
+# =============================================================================
+ARG UID=65532
+ARG GID=65532
+ARG USER=noroot
+
+# --- A. Debian Base Prep ---
+FROM ccr.ccs.tencentyun.com/feizaonet/debian:bookworm AS base-debian-prep
+ARG UID
+ARG GID
+ARG USER
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends ca-certificates tzdata wget curl telnet \
+ && rm -rf /var/lib/apt/lists/*
+RUN groupadd -g ${GID} ${USER} 2>/dev/null || true \
+ && useradd -u ${UID} -g ${USER} ${USER} 2>/dev/null || true
+
+# --- B. Distroless Base Prep ---
+FROM ccr.ccs.tencentyun.com/feizaonet/distroless-base-debian12:nonroot AS base-distroless-prep
+
+# =============================================================================
+# 2) Selection Logic (prod -> distroless, 其余 -> debian)
+# =============================================================================
+FROM base-distroless-prep AS mode-auto-prod
+FROM base-debian-prep     AS mode-auto-test
+FROM base-debian-prep     AS mode-auto-dev
+FROM mode-auto-${ENV} AS final-base
+
+# =============================================================================
+# 3) Runtime Stage
+# =============================================================================
+FROM final-base AS runtime
+
+# TARGETOS/TARGETARCH 由 builder 注入；**故意不给默认值** —— 默认值会盖过注入值，
+# 把下面的路径指错。
+ARG TARGETOS
+ARG TARGETARCH
+ARG UID
+ARG GID
+
+WORKDIR /app
+
+# 产物来自宿主机的构建输出（_output/platforms/${TARGETOS}/${TARGETARCH}/...）。
+COPY --chown=${UID}:${GID} _output/platforms/${TARGETOS}/${TARGETARCH}/harness /app/harness
+
+USER ${UID}:${GID}
+
+# harness 的 CLI 在 $HOME 未设置时立刻退出（"$HOME is not defined"），distroless 默认不设
+# HOME。Deployment 会设 HOME=/data（一个可写的 emptyDir），这一行只兜住裸 docker run。
+ENV HOME=/data
+
+ENTRYPOINT ["/app/harness"]

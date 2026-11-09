@@ -1,0 +1,295 @@
+.loaderContainer {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  min-height: calc(100vh - 64px - 56px);
+  overflow: hidden;
+  background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 50%, #e2e8f0 100%);
+}
+
+// 背景装饰
+.backgroundDecor {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.orb1,
+.orb2,
+.orb3 {
+  position: absolute;
+  border-radius: 50%;
+  opacity: 0.4;
+  filter: blur(60px);
+  animation: orb-float 8s ease-in-out infinite;
+}
+
+.orb1 {
+  top: 20%;
+  left: 10%;
+  width: 300px;
+  height: 300px;
+  background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
+  animation-delay: 0s;
+}
+
+.orb2 {
+  top: 60%;
+  right: 15%;
+  width: 200px;
+  height: 200px;
+  background: linear-gradient(135deg, #06b6d4 0%, #3b82f6 100%);
+  animation-delay: -2s;
+}
+
+.orb3 {
+  bottom: 20%;
+  left: 30%;
+  width: 250px;
+  height: 250px;
+  background: linear-gradient(135deg, #8b5cf6 0%, #d946ef 100%);
+  animation-delay: -4s;
+}
+
+@keyframes orb-float {
+  0%,
+  100% {
+    transform: translate(0, 0) scale(1);
+  }
+
+  25% {
+    transform: translate(20px, -20px) scale(1.05);
+  }
+
+  50% {
+    transform: translate(0, 20px) scale(0.95);
+  }
+
+  75% {
+    transform: translate(-20px, -10px) scale(1.02);
+  }
+}
+
+// 加载内容
+.loaderContent {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  align-items: center;
+  padding: 48px;
+  background: rgb(255 255 255 / 80%);
+  border: 1px solid rgb(255 255 255 / 60%);
+  border-radius: 24px;
+  box-shadow:
+    0 25px 50px -12px rgb(0 0 0 / 8%),
+    0 0 0 1px rgb(255 255 255 / 50%) inset;
+  backdrop-filter: blur(20px);
+  animation: content-fade-in 0.5s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+@keyframes content-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(20px) scale(0.95);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+// 图标容器
+.iconWrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100px;
+  height: 100px;
+}
+
+// 旋转环
+.iconRing {
+  position: absolute;
+  inset: 0;
+  animation: ring-rotate 3s linear infinite;
+}
+
+.ringSegment {
+  position: absolute;
+  inset: 0;
+  border: 3px solid transparent;
+  border-radius: 50%;
+
+  &:nth-child(1) {
+    border-top-color: #3b82f6;
+    animation: ring-pulse 1.5s ease-in-out infinite;
+  }
+
+  &:nth-child(2) {
+    inset: 8px;
+    border-right-color: #8b5cf6;
+    animation: ring-pulse 1.5s ease-in-out infinite 0.5s;
+  }
+
+  &:nth-child(3) {
+    inset: 16px;
+    border-bottom-color: #06b6d4;
+    animation: ring-pulse 1.5s ease-in-out infinite 1s;
+  }
+}
+
+@keyframes ring-rotate {
+  from {
+    transform: rotate(0deg);
+  }
+
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes ring-pulse {
+  0%,
+  100% {
+    opacity: 0.4;
+  }
+
+  50% {
+    opacity: 1;
+  }
+}
+
+// 内部图标
+.iconInner {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 60px;
+  height: 60px;
+  background: linear-gradient(135deg, #fff 0%, #f8fafc 100%);
+  border-radius: 16px;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 8%);
+}
+
+.appIcon {
+  font-size: 28px;
+  line-height: 1;
+}
+
+.defaultIcon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
+  border-radius: 12px;
+}
+
+.iconGlyph {
+  font-family:
+    'SF Pro Display',
+    -apple-system,
+    BlinkMacSystemFont,
+    sans-serif;
+  font-size: 20px;
+  font-weight: 700;
+  color: #fff;
+}
+
+// 应用标题
+.appTitle {
+  margin: 0;
+  font-family:
+    'SF Pro Display',
+    -apple-system,
+    BlinkMacSystemFont,
+    sans-serif;
+  font-size: 20px;
+  font-weight: 600;
+  color: #1e293b;
+  letter-spacing: -0.02em;
+}
+
+// 加载指示器
+.loadingIndicator {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  align-items: center;
+}
+
+.progressBar {
+  width: 180px;
+  height: 4px;
+  overflow: hidden;
+  background: #e2e8f0;
+  border-radius: 2px;
+}
+
+.progressFill {
+  width: 40%;
+  height: 100%;
+  background: linear-gradient(90deg, #3b82f6 0%, #8b5cf6 50%, #06b6d4 100%);
+  border-radius: 2px;
+  animation: progress-move 1.5s ease-in-out infinite;
+}
+
+@keyframes progress-move {
+  0% {
+    width: 0%;
+    margin-left: 0%;
+  }
+
+  50% {
+    width: 60%;
+    margin-left: 20%;
+  }
+
+  100% {
+    width: 0%;
+    margin-left: 100%;
+  }
+}
+
+.loadingText {
+  font-size: 14px;
+  color: #64748b;
+}
+
+// 脉冲点
+.pulseContainer {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.pulseDot {
+  width: 8px;
+  height: 8px;
+  background: #3b82f6;
+  border-radius: 50%;
+  animation: pulse-dot 1.2s ease-in-out infinite;
+}
+
+@keyframes pulse-dot {
+  0%,
+  100% {
+    opacity: 0.3;
+    transform: scale(0.8);
+  }
+
+  50% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}

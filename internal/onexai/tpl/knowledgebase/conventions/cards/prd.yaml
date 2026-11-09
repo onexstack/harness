@@ -1,0 +1,23 @@
+use: prd
+title: PRD Methodology
+short: 'Get the PRD methodology: format, workflow, and best practices for AI-driven development'
+doc: ai/prd-methodology.md
+rules:
+    - id: prd-r01
+      level: recommended
+      statement: Each story should be implementable in one AI session
+    - id: prd-r02
+      level: mandatory
+      statement: Acceptance criteria must be testable and unambiguous
+    - id: prd-r03
+      level: recommended
+      statement: Stories should be ordered by dependency (foundational stories first)
+    - id: prd-r04
+      level: mandatory
+      statement: Do not repeat common knowledge
+    - id: prd-r05
+      level: recommended
+      statement: The Codebase Patterns section should be a curated list, not a dump
+    - id: prd-r06
+      level: mandatory
+      statement: Never commit progress.md to version control (it's local working state)

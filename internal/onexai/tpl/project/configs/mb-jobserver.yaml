@@ -1,0 +1,84 @@
+watch:
+  # bke-job metrics 指标监听地址
+  metrics-addr: 0.0.0.0:5555
+  # max-workers: # bke-job 总的并发量，默认为 1000
+  # disable-watchers: # 禁止启动的 Watcher
+  # bke-job 健康检查端口
+  healthz-port: 8881
+  # 每个 watch 的最大并发量
+  per-watch-concurrency: 10
+{{- if .Job.WithOTel }}
+otel:
+  endpoint: 127.0.0.1:4327
+  service-name: {{.Job.BinaryName}}
+  # 支持 otel、console、file、slog、classic、hybrid：
+  # - otel:
+  #   - logs -> otel collector agent
+  #   - metrics -> otel collector agent
+  #   - traces -> otel collector agent
+  # - file:
+  #   - logs -> 以 opentelemetry 格式，输出到 <output-dir>/logs.json 文件中
+  #   - metrics -> 以 opentelemetry 格式，输出到 <output-dir>/metrics.json 文件中
+  #   - traces -> 以 opentelemetry 格式，输出到 <output-dir>/traces.json 文件中
+  # - console:
+  #   - logs -> 以 opentelemetry 格式，输出到标准输出中
+  #   - metrics -> 以 opentelemetry 格式，输出到标准输出中
+  #   - traces -> 以 opentelemetry 格式，输出到标准输出中
+  # - classic:
+  #   - logs -> 输出到标准输出中（自定义结构化日志）
+  #   - metrics -> 输出到 promethus export 中
+  #   - traces -> 关闭 trace
+  # - hybrid:
+  #   - logs -> 输出到标准输出中（自定义结构化日志）
+  #   - metrics -> 输出到 promethus export 中
+  #   - traces -> 输出到 otel collector agent 中
+  # output-dir: ./otel # file mode 下，文件输出路径
+  output-mode: classic
+  level: debug
+  add-source: false
+  slog: # 该配置项只有 output-mode 为 hybrid, classic 时生效
+    format: json
+    time-format: "2006-01-02 15:04:05"
+    output: stdout # 支持 stdout, stderr, or file path
+{{- end}}
+{{- if or (eq .Job.StorageType "mysql") (eq .Job.StorageType "mariadb") }}
+coredb:
+  addr: 127.0.0.1:3306
+  username: onex
+  password: "onex(#)666"
+  database: onex
+{{- else if eq .Job.StorageType "redis" }}
+redis:
+  addr: 127.0.0.1:6379 # Redis 的访问地址
+  username: "" # Redis 用户名
+  password: "" # Redis 密码
+  database: 0 # Redis 数据库
+{{- else if eq .Job.StorageType "mongo" }}
+mongo:
+  url: mongodb://127.0.0.1:27017 # MongoDB 访问地址
+  database: onex # MongoDB 数据库名
+  collection: onex # MongoDB 集合名
+  timeout: 30s # 连接超时
+{{- else if eq .Job.StorageType "etcd" }}
+etcd:
+  endpoints: [127.0.0.1:2379] # etcd 集群地址
+  dial-timeout: 5s # 拨号超时
+{{- else }}
+slog:
+  level: debug # 支持 error, warn, info, debug
+  add-source: false
+  format: json # 支持 json 和text
+  time-format: "2006-01-02 15:04:05"
+  output: stdout # 支持 stdout 和文件路径
+{{- end}}
+{{- range .Job.Clients }}
+{{.}}:
+  # {{.}} 访问地址
+  endpoint: http://127.0.0.1:9999
+  # 访问 {{.}} 时的 User-Agent
+  user-agent: {{$.Job.BinaryName}}
+  # 开启 resty 客户端的 debug 模式
+  debug: true
+  # 访问远端服务时的超时时间
+  timeout: 30s
+{{- end -}}

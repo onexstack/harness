@@ -1,0 +1,8 @@
+use: testing
+title: Testing Conventions
+short: 'Get Go testing conventions: table-driven tests, coverage, and test naming'
+doc: coding/testing.md
+rules:
+    - id: testing-r01
+      level: mandatory
+      statement: '> Level: 强制 (Mandatory). Tests are the safety net for your codebase. These conventions ensure tests are reliable, maintainable, and effective at catching regressions.'

@@ -1,0 +1,41 @@
+use: onexstack-reuse
+title: OneXStack Reuse-First Principle
+short: 'MANDATORY RULE: Always check and reuse onexstack/onexstack packages BEFORE writing any new code'
+doc: pkg/onexstack-reuse-principle.md
+rules:
+    - id: onexstack-reuse-r01
+      level: mandatory
+      statement: '> Level: Mandatory | Scope: All code generation | Rule: Always check onexstack before implementing'
+    - id: onexstack-reuse-r02
+      level: mandatory
+      statement: Before writing ANY new code, you MUST first check whether onexstack/onexstack already provides the capability you need.
+    - id: onexstack-reuse-r03
+      level: mandatory
+      statement: 'What You MUST Do: Before writing any new code, search the knowledge base for the required capability — the onexstack.md catalog (in RAG/knowledgebase) lists all available packages…'
+    - id: onexstack-reuse-r04
+      level: mandatory
+      statement: Before writing any new code, search the knowledge base for the required capability — the onexstack.md catalog (in RAG/knowledgebase) lists all available packages with full API sig…
+    - id: onexstack-reuse-r05
+      level: mandatory
+      statement: 'Always import from github.com/onexstack/onexstack/pkg/... for the following categories — do NOT implement your own:'
+    - id: onexstack-reuse-r06
+      level: mandatory
+      statement: 'What You MUST NOT Do: DO NOT write a custom error type — use onexstack/onexstack/pkg/errorsx.'
+    - id: onexstack-reuse-r07
+      level: mandatory
+      statement: DO NOT write a custom error type — use onexstack/onexstack/pkg/errorsx.
+    - id: onexstack-reuse-r08
+      level: mandatory
+      statement: DO NOT write a custom logger wrapper — use log/slog (or k8s.io/klog/v2 in K8s components), with onexstack slog adapters (pkg/otelslog, pkg/logger/slog).
+    - id: onexstack-reuse-r09
+      level: mandatory
+      statement: DO NOT write custom middleware (auth, logging, recovery, CORS) — use onexstack/onexstack/pkg/middleware.
+    - id: onexstack-reuse-r10
+      level: mandatory
+      statement: DO NOT write custom DB connection helpers — use onexstack/onexstack/pkg/options.
+    - id: onexstack-reuse-r11
+      level: mandatory
+      statement: DO NOT write custom token/JWT logic — use onexstack/onexstack/pkg/token.
+    - id: onexstack-reuse-r12
+      level: mandatory
+      statement: DO NOT vendor or copy onexstack code into the project — always import as a Go module dependency.

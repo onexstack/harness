@@ -1,0 +1,432 @@
+// 菜单触发器
+.menuTrigger {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  height: 40px;
+  padding: 0 16px;
+  margin-left: 16px;
+  font-weight: 500;
+  color: #1f2937;
+  cursor: pointer;
+  background: linear-gradient(135deg, #f0f5ff 0%, #e6f0ff 100%);
+  border-radius: 8px;
+  transition: all 0.2s ease;
+
+  &:hover {
+    color: #1677ff;
+    background: linear-gradient(135deg, #e6f0ff 0%, #d4e5ff 100%);
+    box-shadow: 0 4px 12px rgb(22 119 255 / 15%);
+    transform: translateY(-1px);
+  }
+}
+
+.menuIcon {
+  font-size: 18px;
+}
+
+.menuText {
+  font-size: 14px;
+}
+
+// Popover 覆盖样式
+.popoverOverlay {
+  :global {
+    .ant-popover-inner {
+      padding: 0;
+      overflow: hidden;
+      border-radius: 16px;
+      box-shadow:
+        0 12px 32px 0 rgb(0 0 0 / 12%),
+        0 4px 12px -4px rgb(0 0 0 / 8%);
+    }
+  }
+}
+
+// 菜单内容 - 增大尺寸
+.menuContent {
+  width: 1000px;
+  max-height: 720px;
+  overflow: hidden;
+  background: #fff;
+}
+
+// 搜索框
+.searchWrapper {
+  padding: 16px 20px 12px;
+  background: linear-gradient(180deg, #fafbfc 0%, #fff 100%);
+  border-bottom: 1px solid #f0f0f0;
+}
+
+.searchInput {
+  height: 40px;
+  border-radius: 10px;
+
+  :global {
+    .ant-input {
+      font-size: 14px;
+    }
+
+    .ant-input-prefix {
+      margin-inline-end: 10px;
+    }
+  }
+}
+
+.searchIcon {
+  font-size: 16px;
+  color: #bfbfbf;
+}
+
+// 菜单主体 - 左右布局
+.menuBody {
+  display: flex;
+  height: 620px;
+}
+
+// 左侧一级分类列表
+.categoryList {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 180px;
+  padding: 12px 8px;
+  background: #fafbfc;
+  border-right: 1px solid #f0f0f0;
+}
+
+.categoryItem {
+  display: flex;
+  align-items: center;
+  padding: 12px 16px;
+  font-size: 14px;
+  font-weight: 500;
+  color: #6b7280;
+  cursor: pointer;
+  background: transparent;
+  border-radius: 8px;
+  transition: all 0.2s ease;
+
+  &:hover {
+    color: #374151;
+    background: #f3f4f6;
+  }
+
+  &.active {
+    color: #1677ff;
+    background: #fff;
+    box-shadow: 0 1px 4px rgb(0 0 0 / 6%);
+  }
+}
+
+.categoryLabel {
+  flex: 1;
+  line-height: 1.4;
+  overflow-wrap: break-word;
+}
+
+// 收藏分类
+.favoritesCategory {
+  position: relative;
+  gap: 8px;
+
+  .favoritesIcon {
+    font-size: 14px;
+    color: #faad14;
+  }
+
+  &.active {
+    .favoritesIcon {
+      color: #faad14;
+    }
+  }
+}
+
+.categoryCount {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  font-size: 11px;
+  font-weight: 500;
+  color: #fff;
+  background: linear-gradient(135deg, #faad14 0%, #ffc53d 100%);
+  border-radius: 9px;
+}
+
+.categoryDivider {
+  height: 1px;
+  margin: 8px 12px;
+  background: #f0f0f0;
+}
+
+// 右侧应用面板
+.appPanel {
+  flex: 1;
+  padding: 20px 24px;
+  overflow-y: auto;
+}
+
+// 二级分类
+.subCategory {
+  &:not(:last-child) {
+    margin-bottom: 28px;
+  }
+}
+
+// 二级分类标题 - 主要视觉层级
+.subCategoryLabel {
+  display: flex;
+  align-items: center;
+  margin-bottom: 14px;
+  font-size: 15px;
+  font-weight: 600;
+  color: #1f2937;
+  letter-spacing: 0.3px;
+
+  &::before {
+    display: inline-block;
+    width: 3px;
+    height: 16px;
+    margin-right: 10px;
+    content: '';
+    background: linear-gradient(180deg, #1677ff 0%, #69b1ff 100%);
+    border-radius: 2px;
+  }
+}
+
+// 应用网格
+.appGrid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+
+// 应用卡片 - 次要视觉层级
+.appCard {
+  position: relative;
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 12px 14px;
+  cursor: pointer;
+  background: #fafbfc;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  transition: all 0.2s ease;
+
+  &:hover {
+    background: #f0f7ff;
+    border-color: #d4e5ff;
+    box-shadow: 0 4px 12px rgb(22 119 255 / 8%);
+    transform: translateY(-1px);
+
+    .appTitle {
+      color: #1677ff;
+    }
+
+    .favoriteBtn {
+      opacity: 1;
+    }
+  }
+
+  &.active {
+    background: linear-gradient(135deg, #e6f4ff 0%, #f0f7ff 100%);
+    border-color: #91caff;
+    box-shadow: 0 2px 8px rgb(22 119 255 / 12%);
+
+    .appTitle {
+      font-weight: 600;
+      color: #1677ff;
+    }
+  }
+}
+
+// 收藏按钮
+.favoriteBtn {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  font-size: 14px;
+  color: #bfbfbf;
+  cursor: pointer;
+  background: rgb(255 255 255 / 90%);
+  border-radius: 6px;
+  opacity: 0;
+  transition: all 0.2s ease;
+
+  &:hover {
+    color: #faad14;
+    background: #fffbe6;
+    transform: scale(1.1);
+  }
+
+  &.favorited {
+    color: #faad14;
+    opacity: 1;
+
+    &:hover {
+      color: #d48806;
+      background: #fffbe6;
+    }
+  }
+}
+
+.appInfo {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.appTitleRow {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.appTitle {
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: #374151;
+  transition: color 0.2s ease;
+}
+
+.statusIcon {
+  font-size: 12px;
+  color: #9ca3af;
+}
+
+.appDesc {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #9ca3af;
+  white-space: nowrap;
+}
+
+// 无权限状态
+.noPermission {
+  cursor: not-allowed;
+  background: #f5f5f5;
+  opacity: 0.7;
+
+  .appTitle {
+    color: #9ca3af;
+  }
+
+  .appDesc {
+    color: #bfbfbf;
+  }
+
+  .statusIcon {
+    color: #ff4d4f;
+  }
+
+  &:hover {
+    background: #f5f5f5;
+    border-color: #e5e5e5;
+    box-shadow: none;
+    transform: none;
+
+    .appTitle {
+      color: #9ca3af;
+    }
+  }
+}
+
+// 开发中状态
+.developing {
+  cursor: default;
+  background: linear-gradient(135deg, #fffbe6 0%, #fff7e6 100%);
+  border-color: #ffe58f;
+
+  .appTitle {
+    color: #ad8b00;
+  }
+
+  .appDesc {
+    color: #d4b106;
+  }
+
+  .statusIcon {
+    color: #faad14;
+  }
+
+  &:hover {
+    background: linear-gradient(135deg, #fff1b8 0%, #ffe7ba 100%);
+    border-color: #ffd666;
+    box-shadow: 0 2px 8px rgb(250 173 20 / 15%);
+    transform: none;
+
+    .appTitle {
+      color: #ad8b00;
+    }
+  }
+}
+
+// 状态提示样式
+.statusTooltip {
+  display: flex;
+  align-items: center;
+  font-size: 13px;
+}
+
+// 空状态
+.emptyState {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  align-items: center;
+  justify-content: center;
+  height: 300px;
+  font-size: 14px;
+  color: #8c8c8c;
+}
+
+.emptyIcon {
+  font-size: 48px;
+  opacity: 0.6;
+}
+
+// 空收藏状态
+.emptyFavorites {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  min-height: 400px;
+  padding: 40px;
+  text-align: center;
+}
+
+.emptyFavoritesIcon {
+  font-size: 64px;
+  color: #faad14;
+  opacity: 0.4;
+}
+
+.emptyFavoritesText {
+  font-size: 16px;
+  font-weight: 500;
+  color: #6b7280;
+}
+
+.emptyFavoritesHint {
+  max-width: 280px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: #9ca3af;
+}

@@ -1,0 +1,8 @@
+use: cli
+title: CLI Development Conventions
+short: 'Get CLI development conventions: command structure, flag handling, configuration layering, version embedding, exit codes, I/O patterns, signal handling, shell completion'
+doc: coding/cli.md
+rules:
+    - id: cli-r01
+      level: mandatory
+      statement: SilenceUsage/SilenceErrors 必须为 true

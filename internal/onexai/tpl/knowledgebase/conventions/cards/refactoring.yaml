@@ -1,0 +1,14 @@
+use: refactoring
+title: Refactoring Conventions
+short: 'Get refactoring conventions: coverage-adaptive safety net, tool-driven behavior-preserving transforms (gopls Rename/Inline/Extract), atomic commits, breaking import cycles, type alias migration'
+doc: coding/refactoring.md
+rules:
+    - id: refactoring-r01
+      level: reference
+      statement: '低: gopls Rename、Extract Variable/Constant、Inline Variable、gofmt -s、组织 import 步骤后 build/vet/test 即可'
+    - id: refactoring-r02
+      level: reference
+      statement: '中: Extract Function/Method、跨包 Inline Call、单参数增删、引入泛型 先补影响范围定向测试'
+    - id: refactoring-r03
+      level: reference
+      statement: '高: 跨多调用者改签名、跨包搬移类型/函数、拆/并包、打破 import cycle、导出 API 变更 完整安全网 + 落地前人工检查点'

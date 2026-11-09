@@ -1,0 +1,14 @@
+use: database
+title: Database Access Conventions
+short: 'Get database access conventions: transactions, connection management, and migration strategies'
+doc: coding/database.md
+rules:
+    - id: database-r01
+      level: mandatory
+      statement: Conventional CRUD → onexstack/onexstack/pkg/store generic abstraction (store.NewStore[T] + where conditions). Business code never touches gorm.DB directly.
+    - id: database-r02
+      level: mandatory
+      statement: Business code must not depend on bare gorm.DB — keep it behind the store abstraction.
+    - id: database-r03
+      level: mandatory
+      statement: '> Level: 强制 (Mandatory). Database access patterns directly affect correctness, performance, and security. These rules must be followed in all projects that interact with databases.'

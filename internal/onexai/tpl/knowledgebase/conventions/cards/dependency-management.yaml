@@ -1,0 +1,11 @@
+use: dependency-management
+title: Dependency Management Conventions
+short: 'Get dependency management conventions: go.mod, version selection, and vulnerability scanning'
+doc: coding/dependency-management.md
+rules:
+    - id: dependency-management-r01
+      level: mandatory
+      statement: '[ ] What is the license? (must be compatible with the project)'
+    - id: dependency-management-r02
+      level: mandatory
+      statement: '> Level: 强制 (Mandatory). Dependency management directly affects build reproducibility, security posture, and long-term maintainability. These rules apply to all Go projects.'

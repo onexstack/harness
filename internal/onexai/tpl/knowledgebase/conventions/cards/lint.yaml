@@ -1,0 +1,32 @@
+use: lint
+title: Linting Conventions
+short: 'Get Go linting conventions: linter setup, static analysis, and CI integration'
+doc: coding/lint.md
+rules:
+    - id: lint-r01
+      level: mandatory
+      statement: 'No unchecked errors: errcheck All error returns must be checked or explicitly ignored with'
+    - id: lint-r02
+      level: reference
+      statement: 'No unused variables: ineffassign Unused assignments are a code smell'
+    - id: lint-r03
+      level: mandatory
+      statement: 'Use context-aware functions: noctx HTTP requests, DB queries must pass context'
+    - id: lint-r04
+      level: reference
+      statement: 'Close HTTP response bodies: bodyclose Unclosed response bodies leak connections'
+    - id: lint-r05
+      level: reference
+      statement: 'Close SQL rows: sqlclosecheck Unclosed rows leak database connections'
+    - id: lint-r06
+      level: reference
+      statement: 'Check type assertions: govet Comma-ok pattern prevents panics'
+    - id: lint-r07
+      level: reference
+      statement: 'Avoid math/rand for security: gosec Use crypto/rand for tokens, keys'
+    - id: lint-r08
+      level: reference
+      statement: 'Go 1.22+ loop variable semantics: exportloopref No need for item := item in Go 1.22+'
+    - id: lint-r09
+      level: recommended
+      statement: '> Level: 建议 (Recommended). Linting catches bugs before they reach review. All new projects should include golangci-lint configuration and CI integration.'

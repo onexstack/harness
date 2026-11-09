@@ -1,0 +1,26 @@
+use: rest-api
+title: REST API Conventions
+short: 'Get REST API design conventions: URI naming, HTTP methods, versioning, error responses, and pagination'
+doc: api/rest-api-convention.md
+rules:
+    - id: rest-api-r01
+      level: mandatory
+      statement: 破坏性变更必须提升主版本号（/v1 → /v2），旧版本保留过渡期后下线。
+    - id: rest-api-r02
+      level: mandatory
+      statement: 'HTTP 状态码: 返回真实状态码（200/400/404/500），禁止「恒 200」'
+    - id: rest-api-r03
+      level: reference
+      statement: '错误类型: 所有错误值为 errorsx.ErrorX（来自 onexstack/onexstack/pkg/errorsx）'
+    - id: rest-api-r04
+      level: reference
+      statement: '错误码格式: PlatformError.SpecificError（如 NotFound.UserNotFound）'
+    - id: rest-api-r05
+      level: mandatory
+      statement: '响应体: 扁平对象 { "code": "...", "message": "..." }，禁止错误数组'
+    - id: rest-api-r06
+      level: reference
+      statement: '错误源点: 源点用 errno.ErrXXX 封装一次，上层可 %w 补上下文，不重复赋码'
+    - id: rest-api-r07
+      level: mandatory
+      statement: '安全: message 不得含敏感信息（ID、IP、用户名、内部路径、堆栈、SQL）'

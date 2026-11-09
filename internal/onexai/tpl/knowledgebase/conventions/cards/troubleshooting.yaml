@@ -1,0 +1,8 @@
+use: troubleshooting
+title: Troubleshooting Conventions
+short: 'Get troubleshooting conventions: root cause methodology, debugging golden rules, common Go bugs, race detection, pprof setup, GODEBUG tracing, production debugging'
+doc: coding/troubleshooting.md
+rules:
+    - id: troubleshooting-r01
+      level: mandatory
+      statement: 掩盖症状的创可贴修复不可接受。写修复前必须理解 bug 为何发生。

@@ -1,0 +1,11 @@
+{
+  "extends": "@nexus/app-config/typescript/react-app.json",
+  "compilerOptions": {
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["./src/*"]
+    }
+  },
+  "include": ["src/**/*", "*.config.ts", "*.config.js", "env.d.ts"],
+  "exclude": ["node_modules", "dist"]
+}

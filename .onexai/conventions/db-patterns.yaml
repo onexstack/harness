@@ -1,0 +1,25 @@
+---
+use: db-patterns
+shortDescription: Database access patterns for OneX projects
+longDescription: |-
+  A comprehensive set of database access conventions covering:
+    - Connection management
+    - Transaction patterns
+    - Migration strategies
+
+  LEVEL: 建议 (Recommended).
+---
+
+# Database Access Patterns
+
+## Connection Management
+
+- Always use connection pooling
+- Set appropriate timeout values
+- Use context-based cancellation
+
+## Transaction Patterns
+
+- Use `db.Transaction` for multi-step operations
+- Always rollback on error
+- Keep transactions short

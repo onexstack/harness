@@ -1,0 +1,8 @@
+use: context
+title: Context Usage Conventions
+short: 'Get Go context conventions: cancellation, deadlines, and value propagation'
+doc: coding/context.md
+rules:
+    - id: context-r01
+      level: mandatory
+      statement: '> Level: 强制 (Mandatory). Context is the backbone of request lifecycle management. Incorrect use breaks cancellation, timeouts, and observability across the entire stack.'

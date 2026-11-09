@@ -1,0 +1,29 @@
+use: web-frontend
+title: Web Frontend Development Standards
+short: 'Get the web frontend standards: React 19 + Rsbuild + Wujie micro-frontend, monorepo layout, naming, components, stores, routing, i18n, styling, and commit rules'
+doc: web/web-frontend.md
+rules:
+    - id: web-frontend-r01
+      level: mandatory
+      statement: '环境要求（强制）: Node.js v24.13.0（严格）、pnpm v10.x，通过 scripts/check-env.js 在 preinstall 阶段校验。'
+    - id: web-frontend-r02
+      level: mandatory
+      statement: '命名规范（强制）: 组件 / 页面：PascalCase（UserList.tsx、PageCard/index.tsx）'
+    - id: web-frontend-r03
+      level: recommended
+      statement: '样式规范（建议）: 优先 Tailwind 原子类；复杂 / 可复用样式用 SCSS Modules。'
+    - id: web-frontend-r04
+      level: mandatory
+      statement: '路由规范（强制）: 页面用 lazy(() => import(...)) 懒加载。'
+    - id: web-frontend-r05
+      level: mandatory
+      statement: '微前端开发（Wujie）（强制）: 子应用入口 createSubApp(config) 由 @nexus/sub-app-runtime 提供，业务只改 app.config.tsx。'
+    - id: web-frontend-r06
+      level: recommended
+      statement: 'API SDK 生成（建议）: 每个应用通过 pnpm gen:api（底层 nexus-api generate，基于 @hey-api/openapi-ts）从 OpenAPI 生成；generated/ 每次清理重建，自定义 client.ts 不覆盖。'
+    - id: web-frontend-r07
+      level: mandatory
+      statement: 'Git 提交规范（强制）: Conventional Commits：<type>(<scope>): <subject>。'
+    - id: web-frontend-r08
+      level: reference
+      statement: '端口分配（参考）: 主应用 main：3000；子应用从 3001 起递增；Storybook：6006。'

@@ -1,0 +1,41 @@
+use: coding
+title: Go Coding Standard
+short: 'Get the full Go coding standard: formatting, naming, imports, functions, packages, testing, and best practices'
+doc: coding/go-style-guide.md
+rules:
+    - id: coding-r01
+      level: mandatory
+      statement: 'Use gofmt: All code must be formatted with gofmt'
+    - id: coding-r02
+      level: reference
+      statement: 'Spaces around operators: Leave space between operators and operands'
+    - id: coding-r03
+      level: reference
+      statement: 'Max line length: 120 chars: With exceptions for imports, auto-generated code, and tagged struct fields'
+    - id: coding-r04
+      level: reference
+      statement: 'Max file length: 800 lines:'
+    - id: coding-r05
+      level: reference
+      statement: 'Max function length: 80 lines:'
+    - id: coding-r06
+      level: reference
+      statement: 'Use goimports: Configure editor to run goimports on save'
+    - id: coding-r07
+      level: mandatory
+      statement: 'No relative paths: e.g., DO NOT use import ../util/net'
+    - id: coding-r08
+      level: reference
+      statement: 'Use import aliases: When package name doesn''t match the last directory segment, or when names conflict'
+    - id: coding-r09
+      level: mandatory
+      statement: 'Use var block for multiple variables: At function start, or externally (never := at package scope)'
+    - id: coding-r10
+      level: reference
+      statement: 'Use &T{} over new(T): Matches struct initialization style'
+    - id: coding-r11
+      level: mandatory
+      statement: 'Multi-line struct declaration and initialization: Always use multi-line format'
+    - id: coding-r12
+      level: reference
+      statement: 'Group similar declarations: Same applies to const, var, and type'

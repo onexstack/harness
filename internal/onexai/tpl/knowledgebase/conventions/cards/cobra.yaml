@@ -1,0 +1,5 @@
+use: cobra
+title: Cobra Conventions
+short: 'Get cobra conventions: command tree, RunE hook chain, Args validators, persistent vs local flags, command groups, completions, doc generation, testing with SetArgs/SetOut'
+doc: coding/cobra.md
+rules: []

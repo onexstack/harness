@@ -1,0 +1,42 @@
+package handler
+
+import (
+	"log/slog"
+
+	"{{.M.ModuleName}}/internal/pkg/nsq"
+	"{{.M.ModuleName}}/internal/{{.MQ.Name}}/biz"
+	"{{.M.ModuleName}}/internal/{{.MQ.Name}}/pkg/validation"
+)
+
+// Handler manages the business logic for API requests and event processing.
+type Handler struct {
+	biz biz.IBiz
+	val *validation.Validator
+}
+
+// Registrar defines a function signature for subscribing to NSQ topics.
+type Registrar func(engine *nsq.Engine, h *Handler)
+
+var registrars []Registrar
+
+// NewHandler creates a new instance of Handler.
+func NewHandler(biz biz.IBiz, val *validation.Validator) *Handler {
+	return &Handler{
+		biz: biz,
+		val: val,
+	}
+}
+
+// Register adds a new topic subscriber to the global registry.
+func Register(r Registrar) {
+	registrars = append(registrars, r)
+}
+
+// ApplyTo applies the registered topic subscribers to the provided nsq engine.
+func (h *Handler) ApplyTo(engine *nsq.Engine) {
+	for _, r := range registrars {
+		r(engine, h)
+	}
+
+	slog.Info("nsq topic subscribers installed", "count", len(registrars))
+}

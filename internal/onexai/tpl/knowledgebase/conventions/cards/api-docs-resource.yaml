@@ -1,0 +1,11 @@
+use: api-docs-resource
+title: API Resource Documentation Template (单资源 API 文档模板)
+short: 'Template for documenting a single REST resource: 5-section per-endpoint format, parameter tables, curl examples, and resource-specific struct definitions'
+doc: api/api-docs-resource.md
+rules:
+    - id: api-docs-resource-r01
+      level: mandatory
+      statement: 'All generated API documentation MUST be written in Chinese (Simplified). This includes:'
+    - id: api-docs-resource-r02
+      level: mandatory
+      statement: 'Data Structures: Only include structs actually referenced in this resource file''s endpoints. Do not copy all structs from a global struct.md.'

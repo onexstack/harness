@@ -1,0 +1,5 @@
+use: data-structures
+title: Data Structures Conventions
+short: 'Get data structures conventions: slice/map preallocation, container/heap/list/ring, strings.Builder vs bytes.Buffer, generic collections, pointer types, copy semantics'
+doc: coding/data-structures.md
+rules: []

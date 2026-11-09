@@ -1,0 +1,71 @@
+# 命名公式 + 正则 + 长度预算（源自 fz-new 00a §五/§七，06-v2 长度预算，19 ZKE 后缀）
+#
+# 正则仅校验「格式」，段值枚举由 engine 用 dictionaries.yaml 做「双层校验」
+# （00a §七 约定：用配置表实现而非正则硬编码）。
+
+kinds:
+  namespace:
+    formula: "{bu}-{subdomain}"
+    regex: '^[a-z]{2,8}-[a-z0-9]{2,12}$'
+    max_len: 20
+    rec_len: 15
+  service:
+    formula: "{s} 或 {s}-{role}"
+    regex: '^[a-z]([-a-z0-9]{0,44}[a-z0-9])?$'
+    max_len: 46
+    rec_len: 30
+  cmdb:
+    formula: "{bu}.{subdomain}.{service}"
+    regex: '^[a-z]{2,8}\.[a-z0-9]{2,12}\.[a-z][-a-z0-9]{0,18}[a-z0-9]$'
+  resource:
+    format_single: "{scope}-{env}-{type}-{seq}"
+    format_multi: "{scope}-{env}-{region}-{type}-{seq}"
+    regex_single: '^[a-z][-a-z0-9]{0,18}[a-z0-9]-(dev|test|stg|prod)-[a-z0-9]{1,10}(-[0-9]{2,3})?$'
+    regex_multi: '^[a-z][-a-z0-9]{0,18}[a-z0-9]-(dev|test|stg|prod)-(sh|bj|gz|sz|hk|sg)-[a-z0-9]{1,10}(-[0-9]{2,3})?$'
+    scope_max_len: 20
+    scope_stripped_max: 24
+    seq_required: true
+  cluster:
+    formula: "cls-{env}-{region}-{seq}"
+    regex: '^cls-(dev|test|stg|prod)-(sh|bj|gz|sz|hk|sg)-[0-9]{2,3}$'
+  # Kafka topic。前三段（env/business_line/application_name）是**整组可选**：
+  # 当 broker 实例本身已区分环境/业务线/应用时整组省略，于是段数只能是 2 或 5，
+  # 3/4 段视为非法。段字符集是 Kafka 侧硬约束 —— 仅小写字母/数字/下划线、段间
+  # 用 `.`、**不许 `-`**（onex 的 outbox topicRE 与 broker 都按此校验），故与其余
+  # kind 的连字符惯例不同。`.dlq` 是平台既有派生后缀（每个 topic 都有一个死信
+  # topic），故正则末段允许之。max_len 取 Kafka 协议上限 249，rec_len 取 onex
+  # outbox_events.topic 列宽 128。business_line/application_name 的枚举由 engine
+  # 用 dictionaries.yaml 的 bu + subdomain 注册表校验。
+  topic:
+    formula: "[env].[business_line].[application_name].<domain>.<event>"
+    regex: '^(?:[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*|(?:dev|test|stg|prod)\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*)(?:\.dlq)?$'
+    max_len: 249
+    rec_len: 128
+  zke-env:
+    formula: "ZKE_[MODULE]_[ENTITY]_[SUFFIX]"
+    regex: '^ZKE_[A-Z][A-Z0-9]*(_[A-Z][A-Z0-9]*)*$'
+    suffix:
+      - _HOST
+      - _IP
+      - _PORT
+      - _URL
+      - _URI
+      - _USER
+      - _PASS
+      - _TIMEOUT_SEC
+      - _TIMEOUT_MS
+      - _MAX
+      - _MIN
+      - _ENABLE
+
+# 生成前的输入规范化：把人类常用写法映射到字典 id（region 中文名→缩写，
+# scope 统一 kebab-case 并截断到 20 字符）。env 别名（pre→stg）走字典 alias，
+# 不在此重复。
+transforms:
+  - field: region
+    op: map
+    from: [上海, 北京, 广州, 深圳, 香港, 新加坡]
+    to: [sh, bj, gz, sz, hk, sg]
+  - field: scope
+    op: kebab
+    limit: 20

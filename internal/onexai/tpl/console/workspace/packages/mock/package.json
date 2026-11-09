@@ -1,0 +1,53 @@
+{
+  "name": "@nexus/mock",
+  "version": "1.0.0",
+  "private": true,
+  "description": "API Mock 工具包 - 基于 MSW (Mock Service Worker)",
+  "type": "module",
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": "./dist/index.js",
+      "types": "./dist/index.d.ts"
+    },
+    "./browser": {
+      "import": "./dist/browser.js",
+      "types": "./dist/browser.d.ts"
+    },
+    "./handlers": {
+      "import": "./dist/handlers/index.js",
+      "types": "./dist/handlers/index.d.ts"
+    }
+  },
+  "files": [
+    "dist",
+    "public"
+  ],
+  "scripts": {
+    "build": "rslib build",
+    "dev": "rslib build --watch",
+    "lint": "eslint src/",
+    "lint:fix": "eslint src/ --fix",
+    "typecheck": "tsc --noEmit",
+    "clean": "rm -rf dist .turbo",
+    "msw:init": "msw init public --save"
+  },
+  "devDependencies": {
+    "@faker-js/faker": "^9.9.0",
+    "@nexus/app-config": "workspace:*",
+    "@rslib/core": "^0.19.4",
+    "@types/node": "^25.2.0",
+    "eslint": "^9.39.2",
+    "msw": "^2.9.2",
+    "typescript": "^5.9.3"
+  },
+  "peerDependencies": {
+    "msw": "^2.0.0"
+  },
+  "dependencies": {
+    "@faker-js/faker": "^10.2.0",
+    "msw": "^2.12.8"
+  }
+}
