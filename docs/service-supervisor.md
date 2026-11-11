@@ -1,7 +1,7 @@
-# 设计：本地服务监管（`onexai compose`）
+# 设计：本地服务监管（`harness compose`）
 
 > 状态：已实现
-> 范围：`internal/onexai/service`（catalog + 引擎 + 控制面）、`internal/onexai/cmd/compose`（CLI）、`internal/onexai/tui/serviceboard.go`（看板）、`pkg/lock`（单实例锁）
+> 范围：`internal/harness/service`（catalog + 引擎 + 控制面）、`internal/harness/cmd/compose`（CLI）、`internal/harness/tui/serviceboard.go`（看板）、`pkg/lock`（单实例锁）
 > 参考：process-compose（`F1bonacc1/process-compose`，能力清单与 schema 形态的来源）、docker compose（`up/down/ps/logs` 的动词与"前台即监管"的形态）、本仓既有的 Procfile 式一次性路径（`compose start`）
 
 ## 0. 组织原则：两个老师
@@ -21,7 +21,7 @@
 
 ## 1. 背景与目标
 
-在 `compose up` 之前，`onexai compose` 只有**一次性**的启动：`Launch` 用 `Setsid` 起进程后 `cmd.Process.Release()` 交给 init，命令执行完就退出。这是对的 —— 它让 CLI 可脚本化、可被 MCP 调用后立即返回 —— 但它意味着**没有任何东西在看管那些进程**：崩了不会重启，探测开始失败也没人管，`ls` 只能报告"上次那条命令做了什么"。
+在 `compose up` 之前，`harness compose` 只有**一次性**的启动：`Launch` 用 `Setsid` 起进程后 `cmd.Process.Release()` 交给 init，命令执行完就退出。这是对的 —— 它让 CLI 可脚本化、可被 MCP 调用后立即返回 —— 但它意味着**没有任何东西在看管那些进程**：崩了不会重启，探测开始失败也没人管，`ls` 只能报告"上次那条命令做了什么"。
 
 要补的四件事，全部来自 process-compose：
 
@@ -30,7 +30,7 @@
 3. **重启策略**：策略 + 指数退避 + 预算。
 4. **TUI**：多进程实时面板。
 
-不变的三条约束：`.onexai.yaml` 向后兼容（读取旧 schema 永久支持）、不引入新的运行时依赖、**不引守护进程**。
+不变的三条约束：`.harness.yaml` 向后兼容（读取旧 schema 永久支持）、不引入新的运行时依赖、**不引守护进程**。
 
 ## 2. 形态：四层
 
@@ -188,25 +188,25 @@ namespace 那四个"一"是每个 checkout **各自**一份，不是整个进程
 
 **进程级字段故意不叫 `namespace`。** 本包已经为同类问题做过一次决定并写下了理由（`all` 被从服务名里删掉，因为它是 `-a/--all` 的一字之差、而是完全不同的破坏范围）。这里差的是**维度**而不是量级，论证更强。
 
-给 process-compose 用户一句话：**凡你写 `namespace: [x]` 的地方写 `group: [x]`**；onexai 的 namespace 是 `-a/--all` 那个，是 checkout 不是标签。
+给 process-compose 用户一句话：**凡你写 `namespace: [x]` 的地方写 `group: [x]`**；harness 的 namespace 是 `-a/--all` 那个，是 checkout 不是标签。
 
 ## 6. 迁移
 
 **读取期自动兼容、零操作**：`Load` 按 `version:` 分派，v1 逐层适配成 v2 后参与合并（必须**逐层**适配：仓库文件已升 v2 而 home 层仍是 v1 时，只有先归一化再 merge 才对）。`> 2` 拒绝加载。
 
-**写入期显式**：`onexai compose init --migrate [--dry-run] [--namespace <name>]`。
+**写入期显式**：`harness compose init --migrate [--dry-run] [--namespace <name>]`。
 
 在 `yaml.Node` 上做**结构化搬运**而不是解码成 map 再编码：这些 catalog 大部分是散文，注释就是读者要学的部分，一次丢掉全部文档的迁移是没人会跑的迁移。
 
 有一条容易漏的规则：**解释某个服务的注释挂在它的 key 节点上**，而合并 `overrides.X` → `processes.X` 意味着两个 key 节点必须丢掉一个 —— 所以要先把被丢弃那个的 `HeadComment`/`LineComment`/`FootComment` 搬到存活的节点上。（第一次实现就漏了这条，注释全丢。）
 
-残留差异是**美观的**：顶层空行会被吞、缩进被规范化（用 `Encoder.SetIndent(2)` 保持 2 空格）。迁移前自动写 `.onexai.yaml.v1.bak`。
+残留差异是**美观的**：顶层空行会被吞、缩进被规范化（用 `Encoder.SetIndent(2)` 保持 2 空格）。迁移前自动写 `.harness.yaml.v1.bak`。
 
 ## 7. 控制面
 
-默认**只开 unix socket**（`~/.onexai/run/<hash>.sock`，0600）—— 文件权限就是访问控制，与状态数据库同一个论证。`--api` 才开 TCP，且**没有 token 就拒绝启动**（`--api-insecure` 才放开并打警告）。
+默认**只开 unix socket**（`~/.harness/run/<hash>.sock`，0600）—— 文件权限就是访问控制，与状态数据库同一个论证。`--api` 才开 TCP，且**没有 token 就拒绝启动**（`--api-insecure` 才放开并打警告）。
 
-全部路由见 `internal/onexai/service/api/openapi.yaml`，由 `openapi_test.go` **双向**校验（路由表↔文档，连 summary 都逐字比对）—— 这给出的就是代码生成的收益，而不必引入生成器。
+全部路由见 `internal/harness/service/api/openapi.yaml`，由 `openapi_test.go` **双向**校验（路由表↔文档，连 summary 都逐字比对）—— 这给出的就是代码生成的收益，而不必引入生成器。
 
 两条**流**（`/v1/events` 与 `/v1/processes/{name}/log/ws`）起初是被否掉的，理由是"`up --no-tui` 已经是那个流"。这条理由对终端成立，对程序不成立：控制台、另一个 checkout 的工具、测试都没有终端可读，而每秒轮询状态等于让调用方自己决定错过了什么。事件流先发一份完整快照再发增量，日志流先补最近几行再逐行推；两者分开，因为读状态的人不想在每帧里过滤掉一千行日志。
 
@@ -235,26 +235,26 @@ namespace 那四个"一"是每个 checkout **各自**一份，不是整个进程
 
 | 文件 | 职责 |
 |---|---|
-| `internal/onexai/service/schema.go` | v2 类型与常量 |
-| `internal/onexai/service/schema_load.go` | 分层加载、选择语义、`extends`、约定（含 `shell`/`log_length` 的默认值，让打印出来的 catalog 说的是真话） |
-| `internal/onexai/service/schema_v1.go` | v1 只读适配器 |
-| `internal/onexai/service/schema_validate.go` | 冲突校验（环、双就绪、schedule×restart、watch 模式、timezone…） |
-| `internal/onexai/service/schema_template.go` | `vars` + `{{ }}` 渲染（**沙箱 = 不注册任何 FuncMap**） |
-| `internal/onexai/service/schema_replicas.go` | `replicas` 展开、`{replica}` 变量、`depends_on` 组寻址 |
-| `internal/onexai/service/schema_migrate.go` | `yaml.Node` 保注释迁移 |
-| `internal/onexai/service/schema_vars.go` | `${VAR}` 展开、`.env`、**唯一的一份环境栈**（`ProjectEnv`/`ProcessEnv`/`RunEnv`） |
-| `internal/onexai/service/env_cmds.go` | `env_cmds`：一次运行、2 秒超时、默认不执行 |
-| `internal/onexai/service/graph.go` | Kahn 拓扑排序、环检测、`Dependents` |
-| `internal/onexai/service/engine/process.go` | 一个进程的监管者（状态推进是核心；`paused` 会让探测和监听都停手） |
-| `internal/onexai/service/engine/engine.go` | 启动/停止/快照/订阅/单进程控制/信号/暂停 |
-| `internal/onexai/service/engine/watch.go` | 文件监听：每秒走一遍被剪枝的树、debounce、级联、**flap 检测** |
-| `internal/onexai/service/engine/schedule.go` | cron/interval、`CRON_TZ`、`run_on_start` |
-| `internal/onexai/service/engine/loghub.go` | 内存 ring、ansi 剥离、`truncate`、**最后说话时间** |
-| `internal/onexai/service/engine/spawn.go` | 可 `Wait` 的 `Spawn`/`Adopt` |
-| `internal/onexai/service/api/` | 控制面（含两条 WebSocket）与 client |
-| `internal/onexai/tui/serviceboard.go` | 看板（复用 `tui.LogView`/`rawPane`/`scrollViewport`） |
-| `internal/onexai/tui/servicegraph.go` | 依赖图的树形排布与折叠 |
-| `internal/onexai/cmd/compose/stats.go` | 看板的统计采样：2 秒一次，CPU 是**两次采样之间的差** |
+| `internal/harness/service/schema.go` | v2 类型与常量 |
+| `internal/harness/service/schema_load.go` | 分层加载、选择语义、`extends`、约定（含 `shell`/`log_length` 的默认值，让打印出来的 catalog 说的是真话） |
+| `internal/harness/service/schema_v1.go` | v1 只读适配器 |
+| `internal/harness/service/schema_validate.go` | 冲突校验（环、双就绪、schedule×restart、watch 模式、timezone…） |
+| `internal/harness/service/schema_template.go` | `vars` + `{{ }}` 渲染（**沙箱 = 不注册任何 FuncMap**） |
+| `internal/harness/service/schema_replicas.go` | `replicas` 展开、`{replica}` 变量、`depends_on` 组寻址 |
+| `internal/harness/service/schema_migrate.go` | `yaml.Node` 保注释迁移 |
+| `internal/harness/service/schema_vars.go` | `${VAR}` 展开、`.env`、**唯一的一份环境栈**（`ProjectEnv`/`ProcessEnv`/`RunEnv`） |
+| `internal/harness/service/env_cmds.go` | `env_cmds`：一次运行、2 秒超时、默认不执行 |
+| `internal/harness/service/graph.go` | Kahn 拓扑排序、环检测、`Dependents` |
+| `internal/harness/service/engine/process.go` | 一个进程的监管者（状态推进是核心；`paused` 会让探测和监听都停手） |
+| `internal/harness/service/engine/engine.go` | 启动/停止/快照/订阅/单进程控制/信号/暂停 |
+| `internal/harness/service/engine/watch.go` | 文件监听：每秒走一遍被剪枝的树、debounce、级联、**flap 检测** |
+| `internal/harness/service/engine/schedule.go` | cron/interval、`CRON_TZ`、`run_on_start` |
+| `internal/harness/service/engine/loghub.go` | 内存 ring、ansi 剥离、`truncate`、**最后说话时间** |
+| `internal/harness/service/engine/spawn.go` | 可 `Wait` 的 `Spawn`/`Adopt` |
+| `internal/harness/service/api/` | 控制面（含两条 WebSocket）与 client |
+| `internal/harness/tui/serviceboard.go` | 看板（复用 `tui.LogView`/`rawPane`/`scrollViewport`） |
+| `internal/harness/tui/servicegraph.go` | 依赖图的树形排布与折叠 |
+| `internal/harness/cmd/compose/stats.go` | 看板的统计采样：2 秒一次，CPU 是**两次采样之间的差** |
 | `pkg/lock/` | advisory flock（CLI 与 chat 服务共用） |
 
 ## 10. 第二波改掉的语义（值得单独记一笔）

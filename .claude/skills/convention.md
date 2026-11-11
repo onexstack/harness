@@ -28,11 +28,11 @@ There are two complementary paths to convention content:
 
 | Path | Tool | Purpose | Returns |
 |---|---|---|---|
-| **RAG (Find)** | `onexai ai rag "<query>"` | Semantic search — discover WHICH conventions are relevant to a topic | Chunks + `fetch_command` field |
-| **Convention (Fetch)** | `onexai convention <subcommand>` | Full-text retrieval — get the COMPLETE convention document | Entire document |
+| **RAG (Find)** | `harness ai rag "<query>"` | Semantic search — discover WHICH conventions are relevant to a topic | Chunks + `fetch_command` field |
+| **Convention (Fetch)** | `harness convention <subcommand>` | Full-text retrieval — get the COMPLETE convention document | Entire document |
 
 **Key insight:** RAG results include a `fetch_command` field that tells you
-exactly which `onexai convention <subcommand>` to call to get the **full**
+exactly which `harness convention <subcommand>` to call to get the **full**
 document text.  RAG returns partial, scored chunks — `fetch_command` gives you
 the complete document.
 
@@ -42,12 +42,12 @@ When you are unsure which conventions apply, or the user asks a broad question
 about Go development standards, **start with RAG**:
 
 ```
-onexai ai rag "How should I handle errors in Go REST APIs?"
+harness ai rag "How should I handle errors in Go REST APIs?"
 ```
 
 The RAG result will include a `fetch_command` field like:
 ```
-fetch_command: onexai convention error-return
+fetch_command: harness convention error-return
 ```
 
 **After receiving RAG results that are relevant, invoke the `fetch_command`**
@@ -62,14 +62,14 @@ provided.
 
 ### Step 1: Get the overview (路由索引)
 
-First, call `onexai convention overview` to get the **routable conventions
+First, call `harness convention overview` to get the **routable conventions
 index**.  This index is machine-readable: every convention entry includes the
-exact `onexai convention <subcommand>` invocation you should call to fetch
+exact `harness convention <subcommand>` invocation you should call to fetch
 its full text.  Treat the overview as your **routing table** — look up the
 convention you need, note the command, and invoke that command in Step 2.
 
 **IMPORTANT:** Do NOT attempt to access any external URLs from the overview.
-All convention documents are accessible ONLY through the `onexai convention`
+All convention documents are accessible ONLY through the `harness convention`
 commands listed in the index.  If a document has no corresponding convention
 subcommand, it is not yet available — skip it and proceed with the available
 ones.
@@ -79,7 +79,7 @@ ones.
 > **MCP tool naming rule:** the tool name is `convention_<subcommand>` — hyphens
 > in the subcommand are **preserved**; only the space between `convention` and
 > the subcommand becomes `_`. So the `error-return` convention is the tool
-> `convention_error-return` (CLI form: `onexai convention error-return`).
+> `convention_error-return` (CLI form: `harness convention error-return`).
 > Never rewrite `-` as `_` in the subcommand.
 
 **Writing any Go code (always start here):**

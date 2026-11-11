@@ -1,0 +1,5 @@
+use: semver
+title: Semver Pre-release Rules
+short: Get the pre-release version auto-generation rules used by harness semver tag
+doc: ops/semver.md
+rules: []

@@ -47,12 +47,19 @@ else
     GIT_COMMIT := $(shell git rev-parse HEAD)
 endif
 
+# Guard against double inclusion: Makefile includes common.mk directly and
+# again through all.mk. Without this, every -X flag is appended twice.
+ifndef HARNESS_VERSION_LDFLAGS_ADDED
+HARNESS_VERSION_LDFLAGS_ADDED := 1
+
 GO_LDFLAGS += \
 	-X $(VERSION_PACKAGE).gitVersion=$(VERSION) \
 	-X $(VERSION_PACKAGE).gitCommit=$(GIT_COMMIT) \
 	-X $(VERSION_PACKAGE).gitTreeState=$(GIT_TREE_STATE) \
 	-X $(VERSION_PACKAGE).buildDate=$(shell date -u +'%Y-%m-%dT%H:%M:%SZ') \
 	-X google.golang.org/protobuf/reflect/protoregistry.conflictPolicy=warn
+
+endif
 
 # Target operating systems for compilation can be linux/windows/darwin
 PLATFORMS ?= darwin_amd64 darwin_arm64 windows_amd64 windows_arm64 linux_amd64 linux_arm64

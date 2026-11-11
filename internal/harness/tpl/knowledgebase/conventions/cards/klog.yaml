@@ -1,0 +1,14 @@
+use: klog
+title: KLog Conventions
+short: 'Get klog logging conventions for Kubernetes-ecosystem components: klog.InfoS/ErrorS, log levels, structured KObj/KRef usage'
+doc: coding/klog.md
+rules:
+    - id: klog-r01
+      level: mandatory
+      statement: All Operators, Controllers, and Kube-APIServer-style components must use k8s.io/klog/v2.
+    - id: klog-r02
+      level: mandatory
+      statement: 'Always use structured logging methods: klog.InfoS and klog.ErrorS.'
+    - id: klog-r03
+      level: mandatory
+      statement: Key naming — All keys MUST use snakecase, aligned with harness convention slog (e.g., "url" not "URL").

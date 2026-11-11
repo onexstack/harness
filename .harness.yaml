@@ -1,0 +1,106 @@
+version: 2
+# This checkout breaks all three built-in conventions, so every service below
+# states its own bin, port and (where it differs) health. Read by `harness
+# compose` (alias `cmp`); the conventions themselves live in the CLI's
+# default.yaml.
+
+# harness's machine-local configs live in ~/.harness, not the default ~/.onex.
+# Without this every service resolves to the committed configs/ instead of the
+# file a running process actually reads — and the committed ones here are named
+# <bin>.dev.yaml, which ConfigPath's hardcoded <bin>.yaml does not match.
+config_dir: ~/.harness
+# The services this checkout runs, in start order. The control plane comes
+# first: both runtime services sync their informers during start-up and refuse
+# to serve against an API server they cannot reach. jobserver is started last and
+# stopped first on its own account — its lock lease makes the order observable.
+start_order:
+  - declserver
+  - controller-manager
+  - agent
+  - chat
+  - mqserver
+  - mcpserver
+  - jobserver
+processes:
+  # The declarative control plane's API server. Every resource the runtime
+  # services read (agents, prompts, skills, MCP servers, command grants, duty
+  # groups, the RBAC bindings behind the SRE/admin lists) lives here.
+  #
+  # It is kube-apiserver style — configured entirely by flags, with no --config
+  # file to read — which is what `config: none` says. The etcd below is shared
+  # with other deployments; the prefix is what keeps this one's keys apart, and
+  # two deployments must never share one.
+  declserver:
+    bin: oai-declserver
+    config: none
+    port: 6444
+    args:
+      - --etcd-servers=http://fz-prod-gz-vm-05:2379
+      - --etcd-prefix=/registry/onexai.io
+      - --secure-port=6444
+      - --bind-address=127.0.0.1
+      - --cert-dir=$HOME/.harness/controlplane/certs
+      - --token-auth-file=$HOME/.harness/controlplane/tokens.csv
+      - --authorization-mode=AlwaysAllow
+    # /healthz is HTTPS behind the self-signed certificate this process writes
+    # into --cert-dir, which the probe cannot verify — and a health check that
+    # has to be told to skip TLS verification is asking the wrong question. A
+    # listening socket is what there is to ask: the secure port binds only after
+    # the certificate is loaded.
+    readiness_probe:
+      tcp: {}
+  # The controllers: they validate what kubectl wrote and publish what only a
+  # control loop can decide (Ready, resolved references). The kubeconfig is a
+  # client connection rather than component configuration, so it stays a flag.
+  controller-manager:
+    bin: oai-controller-manager
+    config: ~/.harness/oai-controller-manager.yaml
+    port: generic.healthzBindAddress
+    args:
+      - --kubeconfig=$HOME/.harness/declserver.kubeconfig
+    readiness_probe:
+      http_get:
+        path: /healthz
+  # The two API servers listen on the unsecured HTTP address.
+  #
+  # Both run the .local profile on this machine: the committed/plain configs
+  # point coredb at the cluster-internal 172.16.0.8:5432, which is unreachable
+  # from outside the cluster, so a start with those hangs on "initializing
+  # database connection" until the readiness probe gives up. The .local files
+  # hold the Tailscale-reachable PostgreSQL (fz-prod-gz-vm-05) instead.
+  agent:
+    bin: oai-agent-apiserver
+    port: insecure.addr
+    config: ~/.harness/oai-agent-apiserver.yaml
+  chat:
+    bin: oai-chat-apiserver
+    port: insecure.addr
+    config: ~/.harness/oai-chat-apiserver.yaml
+  # Its observability server, not the mesh, owns the listener; that server also
+  # serves /healthz, so the default health applies.
+  mqserver:
+    bin: oai-mqserver
+    port: bind-address
+  # An MCP tool server. Its HTTP transports expose /mcp, /sse and /messages and
+  # no health endpoint at all, so a listening port is the whole of its health.
+  mcpserver:
+    bin: oai-mcpserver
+    port: addr
+    readiness_probe:
+      tcp: {}
+  # /healthz is served from a goroutine started before the lock lease is taken,
+  # so it cannot tell a working jobserver from a spinning one. The log line
+  # below is emitted only once the lease is held, and that is the real gate.
+  jobserver:
+    bin: oai-jobserver
+    port: watch.healthz-addr
+    ready_log_line: Successfully started watch server
+# The Makefile builds through go.build.<goos>_<goarch>.<bin>
+# (scripts/make-rules/golang.mk), not build.<goos>_<goarch>.<bin>.
+build:
+  target: go.build.{goos}_{goarch}.{bin}
+
+# Everything else — repo, bin_dir, config_dir, log_dir, timeouts, start/stop
+# order — follows the defaults. The ports above resolve out of the committed
+# configs/ here; the live values live in the machine-local ~/.harness/<bin>.yaml,
+# which this file does not point at.

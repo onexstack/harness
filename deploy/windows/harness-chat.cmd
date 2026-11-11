@@ -3,7 +3,7 @@ setlocal
 chcp 65001 >nul
 title harness chat
 
-if exist "%USERPROFILE%\.onexai\onexai.db" goto run
+if exist "%USERPROFILE%\.harness\harness.db" goto run
 echo [harness] 首次使用，请先登录 oai-chat-apiserver，再重新双击本启动器。
 echo.
 echo   harness chat login --server ^<url^> --user ^<name^> --password ^<pwd^>

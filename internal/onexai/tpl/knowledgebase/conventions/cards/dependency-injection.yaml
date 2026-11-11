@@ -1,8 +1,0 @@
-use: dependency-injection
-title: Dependency Injection Conventions
-short: 'Get dependency injection conventions: manual constructor injection vs wire/dig/fx, constructor injection, composition root, DI library decision table'
-doc: arch/dependency-injection.md
-rules:
-    - id: dependency-injection-r01
-      level: reference
-      statement: '> onexai 项目注意：onexai 脚手架默认用 google/wire 做编译期 DI（见 onexai convention scaffold 的 go generate 步骤）。本决策表仅作通用选型参考，项目内以 onexstack 生态约定为准。'

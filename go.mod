@@ -286,7 +286,6 @@ require (
 	github.com/onexstack/onexai v0.0.0-00010101000000-000000000000
 	github.com/onexstack/onexstack v1.0.8
 	github.com/purpleclay/gitz v0.11.2
-	github.com/rakyll/statik v0.1.8
 	github.com/robfig/cron/v3 v3.0.1
 	github.com/sahilm/fuzzy v0.1.3
 	github.com/shirou/gopsutil/v3 v3.24.5

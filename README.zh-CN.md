@@ -22,25 +22,26 @@ make install                      # go install ./cmd/harness
 make help                         # 查看全部 target 与参数
 ```
 
-本模块依赖公开的 onexai 模块：
+本模块依赖公开的 harness 模块：
 
 ```go
 require github.com/onexstack/onexai vX.Y.Z
 ```
 
-开发期可用本地 `replace` 指向 onexai checkout。`replace` 不具备传递性，因此本模块
+开发期可用本地 `replace` 指向 harness checkout。`replace` 不具备传递性，因此本模块
 自带 `third_party/cobrax` 与 `third_party/grpc-go-polaris` 的副本。
 
 ## 目录
 
 ```text
 cmd/harness/          入口
-internal/onexai/      CLI 实现（保持拆分前的目录结构）
+internal/harness/      CLI 实现
 third_party/          可复现构建所需的补丁依赖
 ```
 
 ## 命名
 
-工具已从 `onexai` 改名为 `harness`。新的 `HARNESS_*` 环境变量优先，旧的
-`ONEXAI_*` 名称保留一个版本兼容。产品路径（`.onexai/`、`.onexai.yaml`、scaffold
-类型、生成的项目名）保持不变，因为它们描述的是 onexai 产品而不是工具。
+工具名为 `harness`，不保留旧名兼容。环境变量统一使用 `HARNESS_*` 前缀，所有本机
+状态位于 `.harness/` 下（`.harness.yaml`、`~/.harness/harness.yaml`、
+`~/.harness/harness.db`）。`github.com/onexstack/onexai` 指的是上游产品，故意保留
+不变。

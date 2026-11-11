@@ -22,13 +22,13 @@ make install                      # go install ./cmd/harness
 make help                         # all targets and options
 ```
 
-The module depends on the public onexai module:
+The module depends on the public harness module:
 
 ```go
 require github.com/onexstack/onexai vX.Y.Z
 ```
 
-During development a local `replace` points at a onexai checkout. `replace`
+During development a local `replace` points at a harness checkout. `replace`
 directives are not transitive, so this module carries its own copies of
 `third_party/cobrax` and `third_party/grpc-go-polaris`.
 
@@ -36,14 +36,14 @@ directives are not transitive, so this module carries its own copies of
 
 ```text
 cmd/harness/          entry point
-internal/onexai/      CLI implementation (kept identical to the pre-split layout)
+internal/harness/      CLI implementation
 third_party/          patched dependencies required for reproducible builds
 ```
 
 ## Naming
 
-The tool was renamed from `onexai` to `harness`. New `HARNESS_*` environment
-variables take precedence; the legacy `ONEXAI_*` names keep working for one
-release. Product paths (`.onexai/`, `.onexai.yaml`, scaffold kinds, generated
-project names) are unchanged because they describe the onexai product, not the
-tool.
+The tool is `harness`; there is no legacy alias. Environment variables use the
+`HARNESS_*` prefix, and all machine-local state lives under `.harness/`
+(`.harness.yaml`, `~/.harness/harness.yaml`, `~/.harness/harness.db`).
+References to `github.com/onexstack/onexai` name the upstream product and are
+intentionally left unchanged.

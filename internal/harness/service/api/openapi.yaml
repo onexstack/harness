@@ -1,0 +1,673 @@
+# The control surface a running `compose up` answers on.
+#
+# Written by hand rather than generated, because there are ten endpoints and a
+# generator is a build step, a tool version and a second thing to keep current.
+# What keeps it honest is not generation but a test: api/openapi_test.go loads
+# this document and compares it with the route table in both directions, so an
+# endpoint that exists without being documented fails, and one that is
+# documented without existing fails too.
+openapi: 3.0.3
+info:
+  title: harness compose supervisor
+  version: "1"
+  description: |
+    What a running `harness compose up` can be asked about the checkout it
+    supervises.
+
+    The default endpoint is a unix socket at ~/.harness/run/<key>.sock, mode
+    0600; TCP is opt-in and requires a bearer token. Nothing here holds state:
+    every answer comes from the supervisor, and a machine with no supervisor
+    running has no endpoint at all.
+servers:
+  - url: http://localhost
+    description: Over the unix socket, by path.
+
+paths:
+  /v1/healthz:
+    get:
+      operationId: getHealth
+      summary: Report that the supervisor is alive.
+      responses:
+        "200":
+          description: It is.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Health"
+
+  /v1/state:
+    get:
+      operationId: getState
+      summary: The whole project, in dependency order.
+      responses:
+        "200":
+          description: Every process, as it is now.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/State"
+
+  /v1/project:
+    get:
+      operationId: getProject
+      summary: What is being supervised, and since when.
+      responses:
+        "200":
+          description: The project.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Project"
+
+  /v1/graph:
+    get:
+      operationId: getGraph
+      summary: "The dependency graph: every process, and what waits for what."
+      description: |
+        Built from the order the supervisor is running in rather than from the
+        catalog, so an edge to a process outside this run is absent here exactly
+        as it is absent from what is running.
+      responses:
+        "200":
+          description: The graph.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Graph"
+
+  /v1/groups:
+    get:
+      operationId: listGroups
+      summary: The group labels the catalog gave, which are what --groups narrows by.
+      responses:
+        "200":
+          description: The labels.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Groups"
+
+  /v1/processes:
+    get:
+      operationId: listProcesses
+      summary: The processes, flat.
+      responses:
+        "200":
+          description: Every process, as it is now.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Process"
+
+  /v1/processes/{name}:
+    get:
+      operationId: getProcess
+      summary: One process.
+      parameters:
+        - $ref: "#/components/parameters/ProcessName"
+      responses:
+        "200":
+          description: It.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Process"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /v1/processes/{name}/log:
+    get:
+      operationId: getProcessLog
+      summary: Recent output of one process, from the supervisor's ring buffer.
+      parameters:
+        - $ref: "#/components/parameters/ProcessName"
+        - name: tail
+          in: query
+          required: false
+          description: How many trailing lines to return. Defaults to 100; 0 means none.
+          schema:
+            type: integer
+            minimum: 0
+      responses:
+        "200":
+          description: The lines, oldest first.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Log"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    delete:
+      operationId: forgetProcessLog
+      summary: Forget the output the supervisor is holding for one process, leaving the file.
+      description: |
+        The file on disk is untouched: it is the record, and it is the one thing a
+        reader can still go back to. This forgets the supervisor's copy of it,
+        which is what a reader who has been staring at a scrolling pane wants.
+      parameters:
+        - $ref: "#/components/parameters/ProcessName"
+      responses:
+        "200":
+          description: Forgotten.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Log"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /v1/processes/{name}/ports:
+    get:
+      operationId: getProcessPorts
+      summary: What one process is listening on, as the machine sees it.
+      description: |
+        The ports come from the machine and not from the catalog, because the two
+        can disagree — a service that read a different config, or picked a port
+        itself — and this is the answer with no opinion in it.
+      parameters:
+        - $ref: "#/components/parameters/ProcessName"
+      responses:
+        "200":
+          description: What it is listening on.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Ports"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "503":
+          description: This machine could not be asked (lsof is missing).
+
+  /v1/processes/{name}/restart:
+    post:
+      operationId: restartProcess
+      summary: Take one process down and bring it back.
+      description: |
+        Answered when the request is accepted, not when the process is back:
+        a restart includes a backoff and a readiness wait, and holding the
+        request open for that would make the caller wait for news it can read
+        from the state instead.
+      parameters:
+        - $ref: "#/components/parameters/ProcessName"
+      responses:
+        "202":
+          description: Accepted. The process is on its way back.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Process"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /v1/processes/{name}/stop:
+    post:
+      operationId: stopProcess
+      summary: Take one process down and leave it down.
+      description: |
+        Answered when the process is gone, not when it was signalled, so that a
+        caller which read "stopped" is looking at a stopped process. The
+        supervisor records the intent first, so a restart already in flight
+        cannot undo it.
+      parameters:
+        - $ref: "#/components/parameters/ProcessName"
+      responses:
+        "200":
+          description: Stopped.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Process"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "504":
+          description: It did not stop in time.
+
+  /v1/processes/{name}/signal:
+    post:
+      operationId: signalProcess
+      summary: Send one signal to a process and everything it started.
+      description: |
+        The name is checked against the signals this can send: a catalog that
+        misspells one gets the default and is read by the person who wrote it,
+        while a caller over a wire is answered with what it asked for or with an
+        error.
+      parameters:
+        - $ref: "#/components/parameters/ProcessName"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SignalRequest"
+      responses:
+        "200":
+          description: Sent.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SignalSent"
+        "400":
+          description: The body does not name a signal, or there is no such signal.
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: It is not running, so there is nothing to signal.
+
+  /v1/processes/{name}/pause:
+    post:
+      operationId: pauseProcess
+      summary: Stop a process from being scheduled without taking it down.
+      description: |
+        SIGSTOP: the process stays in memory with its port, its files and
+        everything else it holds. While it is paused nothing supervises it — its
+        probes are not evaluated and its watched files are not looked at — because
+        a probe that timed out against a process the kernel is not running would
+        restart it, which is the pause undone by the supervisor.
+      parameters:
+        - $ref: "#/components/parameters/ProcessName"
+      responses:
+        "200":
+          description: Paused.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Process"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: It is not running, so there is nothing to pause.
+
+  /v1/processes/{name}/unpause:
+    post:
+      operationId: unpauseProcess
+      summary: Let a paused process run again.
+      parameters:
+        - $ref: "#/components/parameters/ProcessName"
+      responses:
+        "200":
+          description: Running again.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Process"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /v1/events:
+    get:
+      operationId: streamEvents
+      summary: The state as it changes, over a WebSocket, starting with a snapshot.
+      description: |
+        The first frame carries the whole state, so a client that joined late is
+        not one that has to ask separately what is true. Every frame after it is
+        one change: a state transition, or a note from the supervisor that is not
+        one. Log lines are deliberately not here — they arrive by the thousand,
+        and /v1/processes/{name}/log/ws is that stream.
+
+        The connection is the subscription: closing it is how a client stops
+        listening.
+      responses:
+        "101":
+          description: Switching protocols. Frames are JSON; see the schemas below.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EventFrame"
+
+  /v1/processes/{name}/log/ws:
+    get:
+      operationId: streamProcessLog
+      summary: One process's output as it arrives, over a WebSocket.
+      description: |
+        Frames are one line each, and the last few lines the supervisor holds are
+        sent first, so a client that attaches to a process that has been talking
+        for an hour sees the end of what it said rather than only what comes next.
+      parameters:
+        - $ref: "#/components/parameters/ProcessName"
+        - name: tail
+          in: query
+          required: false
+          description: How many of the lines already held to send first. Defaults to 50.
+          schema:
+            type: integer
+            minimum: 0
+      responses:
+        "101":
+          description: Switching protocols. Frames are JSON; see the schemas below.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LogFrame"
+        "400":
+          description: The tail is not a count.
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /v1/project/stop:
+    post:
+      operationId: stopProject
+      summary: Stop every process, in reverse dependency order.
+      responses:
+        "200":
+          description: Stopped.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Process"
+
+  /v1/config:
+    get:
+      operationId: getConfig
+      summary: What the catalog says, without any environment in it.
+      responses:
+        "200":
+          description: The processes as configured.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConfigView"
+
+  /openapi.yaml:
+    get:
+      operationId: getOpenAPI
+      summary: This document.
+      responses:
+        "200":
+          description: The document, as YAML.
+          content:
+            application/yaml:
+              schema:
+                type: string
+
+components:
+  parameters:
+    ProcessName:
+      name: name
+      in: path
+      required: true
+      description: The process's name, as the catalog spells it.
+      schema:
+        type: string
+
+  responses:
+    NotFound:
+      description: No such process is supervised here.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+
+  schemas:
+    Error:
+      type: object
+      properties:
+        error:
+          type: string
+
+    Health:
+      type: object
+      required: [ok, namespace, processes]
+      properties:
+        ok:
+          type: boolean
+        namespace:
+          type: string
+          description: The checkout's label.
+        processes:
+          type: integer
+          description: How many processes are supervised.
+
+    Process:
+      type: object
+      required: [name, state, ready, pid]
+      properties:
+        name:
+          type: string
+        state:
+          type: string
+          description: |
+            running, launching, pending, restarting, terminating, completed,
+            skipped, error, stopped or scheduled.
+        ready:
+          type: boolean
+          description: |
+            The readiness verdict, which the state cannot carry: a process can
+            be running and not serving.
+        pid:
+          type: integer
+          description: The process's id, or 0 when it has none.
+        restarts:
+          type: integer
+          description: Attempts since it last stayed up.
+        detail:
+          type: string
+          description: Why it is in that state.
+        groups:
+          type: array
+          items:
+            type: string
+
+    State:
+      type: object
+      required: [namespace, processes, at]
+      properties:
+        namespace:
+          type: string
+        processes:
+          type: array
+          items:
+            $ref: "#/components/schemas/Process"
+        at:
+          type: string
+          format: date-time
+
+    Log:
+      type: object
+      required: [process, lines]
+      properties:
+        process:
+          type: string
+        lines:
+          type: array
+          items:
+            type: string
+
+    ConfigView:
+      type: object
+      properties:
+        namespace:
+          type: string
+        processes:
+          type: array
+          items:
+            type: object
+            properties:
+              name:
+                type: string
+              bin:
+                type: string
+              port:
+                type: string
+                description: The dotted key, or a literal number.
+              groups:
+                type: array
+                items:
+                  type: string
+              waits_for:
+                type: object
+                additionalProperties:
+                  type: string
+
+    GraphNode:
+      type: object
+      required: [name, state, ready]
+      properties:
+        name:
+          type: string
+        state:
+          type: string
+          description: The supervisor's own word for where the process is.
+        ready:
+          type: boolean
+        paused:
+          type: boolean
+          description: Stopped by request, and therefore not being supervised.
+        pid:
+          type: integer
+        groups:
+          type: array
+          items:
+            type: string
+        restarts:
+          type: integer
+
+    GraphEdge:
+      type: object
+      required: [from, to, condition]
+      properties:
+        from:
+          type: string
+          description: The process that is waited for.
+        to:
+          type: string
+          description: The process that waits.
+        condition:
+          type: string
+          description: One of process_started, process_completed, process_completed_successfully, process_healthy, process_log_ready.
+
+    Graph:
+      type: object
+      required: [namespace, nodes, edges]
+      properties:
+        namespace:
+          type: string
+        nodes:
+          type: array
+          items:
+            $ref: "#/components/schemas/GraphNode"
+        edges:
+          type: array
+          items:
+            $ref: "#/components/schemas/GraphEdge"
+
+    Ports:
+      type: object
+      required: [process, pid, ports]
+      properties:
+        process:
+          type: string
+        pid:
+          type: integer
+        ports:
+          type: array
+          description: What the machine says it is listening on.
+          items:
+            type: integer
+        configured:
+          type: integer
+          description: What the catalog said to listen on, when it resolved to one.
+
+    Project:
+      type: object
+      required: [namespace, repo, processes, running]
+      properties:
+        namespace:
+          type: string
+        repo:
+          type: string
+        started_at:
+          type: string
+          format: date-time
+        uptime:
+          type: string
+        processes:
+          type: integer
+        running:
+          type: integer
+        paused:
+          type: integer
+        groups:
+          type: array
+          items:
+            type: string
+        catalog_version:
+          type: integer
+
+    Groups:
+      type: object
+      required: [namespace, groups]
+      properties:
+        namespace:
+          type: string
+        groups:
+          type: array
+          items:
+            type: string
+
+    SignalRequest:
+      type: object
+      required: [signal]
+      properties:
+        signal:
+          type: string
+          description: A signal's name, e.g. SIGUSR1.
+          example: SIGUSR1
+
+    SignalSent:
+      type: object
+      required: [process, signal]
+      properties:
+        process:
+          type: string
+        signal:
+          type: string
+
+    EventFrame:
+      type: object
+      description: |
+        One frame of /v1/events. The first frame carries `snapshot`; after that a
+        frame carries a state transition or a note. What is present says which.
+      properties:
+        snapshot:
+          type: array
+          description: The whole state, sent once, first.
+          items:
+            $ref: "#/components/schemas/Process"
+        process:
+          type: string
+        state:
+          type: string
+          description: A transition's destination.
+        ready:
+          type: boolean
+        paused:
+          type: boolean
+        restarts:
+          type: integer
+        detail:
+          type: string
+        note:
+          type: string
+          description: Something the supervisor said that is not a state change.
+        at:
+          type: string
+          format: date-time
+
+    LogFrame:
+      type: object
+      required: [process, line]
+      properties:
+        process:
+          type: string
+        line:
+          type: string
+        truncated:
+          type: boolean
+          description: The supervisor forgot what it held, so a reader should clear what it has.
+        at:
+          type: string
+          format: date-time

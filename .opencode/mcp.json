@@ -1,7 +1,7 @@
 {
   "mcpServers": {
-    "onexai": {
-      "command": "onexai",
+    "harness": {
+      "command": "harness",
       "args": [
         "mcp"
       ]

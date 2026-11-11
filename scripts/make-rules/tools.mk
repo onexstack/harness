@@ -2,7 +2,7 @@
 # Makefile for tools
 #
 
-TOOLS ?= golangci-lint goimports addlicense statik
+TOOLS ?= golangci-lint goimports addlicense garble
 
 tools.verify: $(addprefix tools.verify., $(TOOLS))
 
@@ -13,7 +13,7 @@ tools.install.%:
 	@$(MAKE) install.$*
 
 tools.verify.%:
-	@if ! which $* &>/dev/null; then $(MAKE) tools.install.$*; fi
+	@if ! which $* &>/dev/null && [ ! -x "$(GOBIN)/$*" ]; then $(MAKE) tools.install.$*; fi
 
 install.golangci-lint:
 	@curl -sSfL https://raw.githubusercontent.com/golangci/golangci-lint/HEAD/install.sh | sh -s -- -b $(go env GOPATH)/bin v2.4.0
@@ -26,11 +26,11 @@ install.goimports:
 install.addlicense:
 	@$(GO) install github.com/onexstack/addlicense@v0.0.3
 
-# Pinned to the version in go.mod: newer statik output changes the embedded
-# asset layout that internal/onexai/tplgen/statik.go ships.
-install.statik:
-	@$(GO) install github.com/rakyll/statik@v0.1.8
+# Pinned because garble tracks Go toolchain internals; bump it together with
+# the Go version after verifying a release build.
+install.garble:
+	@$(GO) install mvdan.cc/garble@v0.18.0
 
 # Phony targets (prevent conflicts between files and target names)
 .PHONY: tools.verify tools.install tools.install.% tools.verify.% \
-	install.golangci-lint install.goimports install.addlicense install.statik
+	install.golangci-lint install.goimports install.addlicense install.garble

@@ -1,11 +1,11 @@
-# onexai create 能力丰富方向
+# harness create 能力丰富方向
 
-> 本文梳理 `onexai create` 脚手架在企业应用开发中可进一步丰富的能力，
+> 本文梳理 `harness create` 脚手架在企业应用开发中可进一步丰富的能力，
 > 包括「纵深能力」「服务类型」「代码类型」「manifests」四个维度。
 
 ## 一、现状盘点（已覆盖的能力）
 
-`onexai create` 当前已经相当完整，覆盖：
+`harness create` 当前已经相当完整，覆盖：
 
 - **6 类服务脚手架**：webserver / mcpserver / jobserver / mqserver / clitool / console
 - **声明式平台**：declserver / crd / controller-manager / controller

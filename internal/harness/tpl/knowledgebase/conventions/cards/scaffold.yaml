@@ -1,0 +1,11 @@
+use: scaffold
+title: Scaffold Post-Creation Steps
+short: Mandatory post-creation build steps after harness create commands
+doc: scaffold/post-creation-steps.md
+rules:
+    - id: scaffold-r01
+      level: mandatory
+      statement: '> Level: 强制 (Mandatory) | Scope: All harness create commands | Rule: After any harness create command, ALWAYS run these post-creation steps'
+    - id: scaffold-r02
+      level: mandatory
+      statement: After using any harness create command (create webserver, create jobserver, create mqserver, create mcpserver, create clitool, or create project), you MUST perform the following tw…

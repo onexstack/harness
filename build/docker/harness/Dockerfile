@@ -102,7 +102,7 @@ COPY --from=builder --chown=${UID}:${GID} /workspace/_output/platforms/linux/amd
 # Security: run as non-root (UID is 65532 for both distroless and debian)
 USER ${UID}:${GID}
 
-# `harness` resolves its config from $HOME/.onexai and $HOME must be set — with
+# `harness` resolves its config from $HOME/.harness and $HOME must be set — with
 # HOME unset the CLI exits immediately ("$HOME is not defined") before it can
 # serve. The Deployment sets HOME=/data (a writable emptyDir); this default only
 # covers a bare `docker run`.

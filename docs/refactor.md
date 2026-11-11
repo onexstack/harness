@@ -6,13 +6,13 @@
 
 ## 一、背景与目标（Context）
 
-当前 `onexai` 项目中，`cmd/oai-apiserver` + `internal/apiserver` 是一个**单体服务**，把三类能力耦合在一起：
+当前 `harness` 项目中，`cmd/oai-apiserver` + `internal/apiserver` 是一个**单体服务**，把三类能力耦合在一起：
 
 1. **Lark Bot 接入**（`internal/apiserver/im/lark`、`biz/v1/chat`）——IM 事件订阅、命令执行、流式卡片回复。
 2. **Agent 编排**（`biz/v1/agent`、`pkg/agent`、`pkg/chatmodel`、`pkg/agentstream`）——http/eino 双引擎、会话记忆、事件流渲染。
-3. **IM 网关 / TUI**（`pkg/wshub`、`biz/v1/chat` 转发逻辑）——WebSocket Hub，让 `onexai chat` 连上来收发消息。
+3. **IM 网关 / TUI**（`pkg/wshub`、`biz/v1/chat` 转发逻辑）——WebSocket Hub，让 `harness chat` 连上来收发消息。
 
-目标：按职责把单体拆分为 **oai-llmserver（智能体编排平台）**、**oai-chatserver（Lark 机器人）**、**oai-chatserver（消息转发网关）** 三个独立服务，`onexai` CLI 客户端保留并调整指向。拆分后：
+目标：按职责把单体拆分为 **oai-llmserver（智能体编排平台）**、**oai-chatserver（Lark 机器人）**、**oai-chatserver（消息转发网关）** 三个独立服务，`harness` CLI 客户端保留并调整指向。拆分后：
 
 - **高内聚低耦合**：每个服务单一职责，服务间通过标准协议（OpenAI 兼容 HTTP / REST）通信。
 - **可扩展**：LLMOps 平台可独立演进；IM 后端（Lark/OpenIM）通过 `im.Backend` 接口替换。
@@ -22,7 +22,7 @@
 - **Lark 归属**：双独立 Lark 应用（botserver 与 imserver 各绑定自己的 Lark 应用）。
 - **迁移方式**：分阶段迁移（llmserver → imserver → botserver → 清理）。
 - **llmserver 范围**：完整 CRUD 管理面（Agent/MCP/SKILL/Prompt/Model/知识库 + OpenAI 兼容接口）。
-- **命令执行链路**：命令完全走 Lark 通道——onexai chat 把 `/命令` 作为普通聊天消息发出，由 botserver 从 Lark 消息中解析执行，imserver 不感知命令。
+- **命令执行链路**：命令完全走 Lark 通道——harness chat 把 `/命令` 作为普通聊天消息发出，由 botserver 从 Lark 消息中解析执行，imserver 不感知命令。
 - **持久化**：llmserver、botserver 持久化层通过接口同时支持 MySQL 与 Bitable 两种后端，默认 MySQL。
 - **外部调用**：跨服务客户端集成进 Clientset，通过 Clientset 调用。
 
@@ -32,16 +32,16 @@
 
 ```
                         ┌──────────────────────────────────────────┐
-                        │           onexai (CLI 客户端)             │
-                        │  onexai chat  ──▶  oai-chatserver (:8081)   │
+                        │           harness (CLI 客户端)             │
+                        │  harness chat  ──▶  oai-chatserver (:8081)   │
                         └──────────────┬───────────────────────────┘
-                                       │ WebSocket + REST (onexai wire protocol)
+                                       │ WebSocket + REST (harness wire protocol)
                                        ▼
         ┌────────────── oai-chatserver (消息同步网关 :8081) ──────────────┐
-        │  wshub (onexai chat 客户端)                                   │
+        │  wshub (harness chat 客户端)                                   │
         │  im/lark (独立 Lark 应用#2：消息同步)                          │
         │  auth (JWT login) · store: message/session/user              │
-        │  biz/chat: 纯消息同步 —— Lark ⇄ onexai chat 双向              │
+        │  biz/chat: 纯消息同步 —— Lark ⇄ harness chat 双向              │
         │  （不解析 / 命令，不做 AI，不转发命令）                          │
         └──────────────┬───────────────────────────┬──────────────────┘
                        │ Lark 消息（普通聊天）       │ Lark 消息（/命令）
@@ -72,19 +72,19 @@
 ### 命令执行链路（关键）
 
 ```
-onexai chat 输入 /xxx（作为普通消息 send 帧发出，而非 command 帧）
+harness chat 输入 /xxx（作为普通消息 send 帧发出，而非 command 帧）
   → oai-chatserver 把该消息同步到 Lark（群聊 / 用户↔Helper bot 私聊窗口）
   → oai-chatserver（Helper bot，应用#1）经 Lark WebSocket 收到该消息
   → strings.HasPrefix(text, "/") 判定为命令 → cobra 命令执行
   → 结果回复到 Lark 群聊 / 私聊（Helper bot 身份）
-  → oai-chatserver（应用#2）同步到该回复 → 推送给 onexai chat 显示
+  → oai-chatserver（应用#2）同步到该回复 → 推送给 harness chat 显示
 ```
 
 | 环节 | 归属 |
 |---|---|
-| `/命令` 的下发 | onexai chat → 普通消息（`send` 帧）→ imserver → Lark |
+| `/命令` 的下发 | harness chat → 普通消息（`send` 帧）→ imserver → Lark |
 | `/命令` 的解析执行 | oai-chatserver（Lark WebSocket 收消息，解析 `/` 前缀） |
-| 结果回显 | botserver → Lark → imserver → onexai chat |
+| 结果回显 | botserver → Lark → imserver → harness chat |
 
 > 命令执行完全收敛到 botserver 一处；imserver 是纯消息通道，不感知命令。
 
@@ -94,7 +94,7 @@ onexai chat 输入 /xxx（作为普通消息 send 帧发出，而非 command 帧
 
 ### 3.1 oai-llmserver（智能体编排平台）
 
-**职责**：Agent 编排运行 + 完整资源管理 + OpenAI 兼容接口。**不感知 Lark、不感知 onexai chat**。
+**职责**：Agent 编排运行 + 完整资源管理 + OpenAI 兼容接口。**不感知 Lark、不感知 harness chat**。
 
 | 来源（当前 `internal/apiserver/`） | 去向（`internal/llmserver/`） | 说明 |
 |---|---|---|
@@ -139,7 +139,7 @@ onexai chat 输入 /xxx（作为普通消息 send 帧发出，而非 command 帧
 
 ### 3.3 oai-chatserver（消息同步网关）
 
-**职责**：onexai chat ⇄ Lark 双向消息同步。**不解析命令、不做 AI、不转发命令**——纯消息通道。
+**职责**：harness chat ⇄ Lark 双向消息同步。**不解析命令、不做 AI、不转发命令**——纯消息通道。
 
 | 来源 | 去向（`internal/imserver/`） | 说明 |
 |---|---|---|
@@ -155,13 +155,13 @@ onexai chat 输入 /xxx（作为普通消息 send 帧发出，而非 command 帧
 
 > 移除项：`ExecuteTUICommand` / `ExecuteAPICommand` / `executeCommand` / `executeCommandWithResponder` / `CommandTree` / `handleLarkMessage` / `runAI` / `handleCardAction` 均**不进入 imserver**（分别归属 botserver 或删除）。
 
-### 3.4 onexai CLI（保留并调整）
+### 3.4 harness CLI（保留并调整）
 
-- `cmd/onexai`、`internal/onexai/*` 整体保留。
-- `onexai chat` 的 `--server` 默认指向 **oai-chatserver**（原 `oai-apiserver:5555` 改为 imserver 地址）。
-- `onexai chat login` 登录接口同样指向 imserver。
-- **客户端 `/` 命令发送方式调整**：`internal/onexai/chat/tui/` 的 `submitInput` 不再区分命令/普通消息走不同帧——输入 `/xxx` 也统一走 `SendMessage`（`send` 帧），作为普通文本发给 imserver，最终经 Lark 由 botserver 解析执行。
-- **保留能力**：`/` 命令补全（`internal/onexai/chat/commands/tree.go` 的 `Candidates`）仍从服务端命令树拉取做 TAB 补全；`SendCommand` 帧类型可保留于协议定义但客户端不再主动使用（向后兼容），或随协议清理移除。
+- `cmd/harness`、`internal/harness/*` 整体保留。
+- `harness chat` 的 `--server` 默认指向 **oai-chatserver**（原 `oai-apiserver:5555` 改为 imserver 地址）。
+- `harness chat login` 登录接口同样指向 imserver。
+- **客户端 `/` 命令发送方式调整**：`internal/harness/chat/tui/` 的 `submitInput` 不再区分命令/普通消息走不同帧——输入 `/xxx` 也统一走 `SendMessage`（`send` 帧），作为普通文本发给 imserver，最终经 Lark 由 botserver 解析执行。
+- **保留能力**：`/` 命令补全（`internal/harness/chat/commands/tree.go` 的 `Candidates`）仍从服务端命令树拉取做 TAB 补全；`SendCommand` 帧类型可保留于协议定义但客户端不再主动使用（向后兼容），或随协议清理移除。
 - 客户端 WS 帧协议（`send`/`message`/`ack`/`subscribe`/`ping`）、`tui/*`、`renderer/*` 基本不变。
 
 ---
@@ -299,7 +299,7 @@ type Interface interface {
 > 每个阶段以「可编译、可运行、可验证」为验收门槛。全程保留 `oai-apiserver` 直到 Phase 4。
 
 ### Phase 0：脚手架与共享包（准备）
-1. 用 `onexai create webserver` 生成 `cmd/oai-llmserver`、`cmd/oai-chatserver`、`cmd/oai-chatserver`（二进制名/grpcServiceName 按 PROJECT）。
+1. 用 `harness create webserver` 生成 `cmd/oai-llmserver`、`cmd/oai-chatserver`、`cmd/oai-chatserver`（二进制名/grpcServiceName 按 PROJECT）。
 2. 生成后执行 `make protoc` + `go generate ./internal/...`（scaffold 强制步骤）。
 3. 平移共享包到 `internal/pkg`（im、im/lark、wshub、larkcard、clientset、middleware/gin）。
 4. 建立 `pkg/api/{llmserver,imserver,botserver}/v1` 初始 proto（healthz + 实体骨架）。
@@ -316,8 +316,8 @@ type Interface interface {
 
 ### Phase 2：oai-chatserver（消息同步）
 1. 迁移 `pkg/wshub`（共享）、`biz/v1/chat`（**纯消息同步，移除命令/AI 分支**）、`biz/v1/auth`、`handler/chat`、`handler/auth`、`store/message/session/user`。
-2. 绑定独立 Lark 应用#2，实现 Lark ⇄ onexai chat 双向消息同步。
-3. 验收：`onexai chat --server :8081` 登录后，Lark 群消息实时出现在 TUI；TUI 发消息同步到 Lark 群。
+2. 绑定独立 Lark 应用#2，实现 Lark ⇄ harness chat 双向消息同步。
+3. 验收：`harness chat --server :8081` 登录后，Lark 群消息实时出现在 TUI；TUI 发消息同步到 Lark 群。
 
 ### Phase 3：oai-chatserver（Lark 机器人）
 1. 迁移 `command/*`、`pkg/cmdregistry`、`pkg/runtime`、`pkg/annotations`、`pkg/validation`、`duty/*`。
@@ -329,7 +329,7 @@ type Interface interface {
 
 ### Phase 4：清理与收尾
 1. 删除 `cmd/oai-apiserver`、`internal/apiserver`、`pkg/api/apiserver`。
-2. 更新 `onexai chat` 默认 server 指向 imserver；`configs/*.yaml` 拆为三个服务配置。
+2. 更新 `harness chat` 默认 server 指向 imserver；`configs/*.yaml` 拆为三个服务配置。
 3. 清理遗留项：`chat.go`/`handler/chat.go` 的 `fmt.Println("111...")` 调试输出；`handler/healthz.go` 对 `miniblog` 包的遗留引用；`msg/send_msg.go` 未注册问题（迁移到 botserver 时一并注册）。
 4. 全量 `make build` + `go test ./...` + `go vet ./...`。
 
@@ -352,9 +352,9 @@ type Interface interface {
 
 1. **编译/静态检查**：`make build`、`go vet ./...`、`go test ./...`。
 2. **llmserver**：`curl -N http://localhost:8080/v1/chat/completions -d '{"model":"...","messages":[...],"stream":true}'` 观察 SSE；CRUD 用 `curl` 增删改查各实体；`resource.source=mysql|bitable` 分别验证。
-3. **imserver**：`onexai chat --server http://localhost:8081` 登录 → Lark 群发消息实时显示 → TUI 发消息 Lark 群可见。
+3. **imserver**：`harness chat --server http://localhost:8081` 登录 → Lark 群发消息实时显示 → TUI 发消息 Lark 群可见。
 4. **botserver**：Lark 群/私聊内 `/help`、`/askai 你好`、`/oncall --list`，验证命令执行 + AI 流式卡片 + 值班功能；ticket/session 在 mysql/bitable 间切换验证。
-5. **端到端命令链路**：`onexai chat` 输入 `/askai 你好` → 作为普通消息 → imserver → Lark → botserver 解析执行 → 结果回显 Lark → imserver → onexai chat TUI 可见。
+5. **端到端命令链路**：`harness chat` 输入 `/askai 你好` → 作为普通消息 → imserver → Lark → botserver 解析执行 → 结果回显 Lark → imserver → harness chat TUI 可见。
 6. **回归**：确认原有功能全部保留（会话列表、历史、@提及、未读、搜索、自定义命令、MCP 命令注册）。
 
 ---
@@ -367,10 +367,10 @@ type Interface interface {
 | 会话列表/历史/成员/搜索 | imserver | 迁移 |
 | WS Hub + 帧协议 + TUI 命令补全 | imserver | 迁移 |
 | 消息本地缓存（MsgID 去重） | imserver | 迁移 |
-| 消息同步（Lark ⇄ onexai chat） | imserver | 迁移 |
+| 消息同步（Lark ⇄ harness chat） | imserver | 迁移 |
 | 命令树（core/ai/duty/msg）+ REST/MCP/TUI 多源调用 | botserver | 迁移 |
 | `/命令` 解析执行（`/` 前缀） | botserver | 迁移 |
-| 自定义命令（`.onexai/commands/` 透传 + meta.yaml） | botserver | 迁移 |
+| 自定义命令（`.harness/commands/` 透传 + meta.yaml） | botserver | 迁移 |
 | Lark WS/webhook 事件、卡片回调、流式卡片、@提及 | botserver（应用#1）+ imserver（应用#2） | 迁移 |
 | Agent 编排（http/eino 引擎、会话记忆、run 取消） | llmserver | 迁移 |
 | OpenAI 兼容 `/v1/chat/completions` | llmserver | 新增（参考 opsassist） |

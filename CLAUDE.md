@@ -1,11 +1,11 @@
 # CLAUDE.md
 
-`onexai` 仓库 = 1 个 CLI + 6 个服务端，基于 onexstack 技术栈（Cobra / k8s cli-runtime / Clean Architecture）。
+`harness` 仓库 = 1 个 CLI + 6 个服务端，基于 onexstack 技术栈（Cobra / k8s cli-runtime / Clean Architecture）。
 
 ## 二进制
 | 二进制 | 职责 |
 |---|---|
-| `onexai` | CLI 脚手架：生成项目、追加 api/cmd/job/mq 资源、PRD 自主执行、semver 发布 |
+| `harness` | CLI 脚手架：生成项目、追加 api/cmd/job/mq 资源、PRD 自主执行、semver 发布 |
 | `oai-agent-apiserver` | LLM 网关：OpenAI 兼容 chat/completions、agent、mcp、skill、知识库、prompt、model |
 | `oai-chat-apiserver` | 飞书/Lark 机器人 + IM 服务：聊天、鉴权、session/message、AI/命令 |
 | `oai-jobserver` | 异步 job + cronjob 消费 |
@@ -13,38 +13,38 @@
 | `oai-mcpserver` | MCP 工具服务器（stdio / SSE） |
 
 ## 架构
-- CLI：`cmd/onexai/main.go` → `internal/onexai/cmd/cmd.go`（`NewDefaultOneXAICommand`）
-  - `internal/onexai/{cmd,tpl,types,validation,semver,rag,prd,shell,chat,file,helper}`
-  - 模板 `tpl/` 经 statik 嵌入，通过 `tpl.FS` 访问
+- CLI：`cmd/harness/main.go` → `internal/harness/cmd/cmd.go`（`NewDefaultharnessCommand`）
+  - `internal/harness/{cmd,tpl,types,validation,semver,rag,prd,shell,chat,file,helper}`
+  - 模板 `tpl/` 经加密容器嵌入（`tplgen/assets.bin` + `//go:embed`），通过 `tpl.FS` 访问
 - 服务端（每服务一套 Clean Architecture，Wire 注入）：
   `internal/<svc>/{handler,biz,store,model}` + `server.go`（`NewServer`）、`wire.go`/`wire_gen.go`
   - 依赖方向 handler → biz → store；biz 定义接口，store 实现
 
 ## Commands
 - `make build` / `make format`
-- 改 `internal/onexai/tpl/` 后：`go generate ./internal/onexai/tplgen/...`（重生成嵌入资源）
-- 改 RAG 语料后：`go generate ./internal/onexai/rag/builtin/...`
+- 改 `internal/harness/tpl/` 后：`go generate ./internal/harness/tplgen/...`（重生成嵌入资源）
+- 改 RAG 语料后：`go generate ./internal/harness/rag/builtin/...`
 - 单测：`go test -v -run <Test> ./<pkg>`（禁止 `go test ./...`）
-- 本地部署：`onexai cmp start declserver controller-manager agent chat`（`cmp` 是 `compose` 的别名；服务目录见 `.onexai.yaml`，`onexai cmp list` 看状态，日志在 `/tmp/onex-logs/onexai/`）
-- 控制面基线（SRE/admin 名单）：`kubectl --kubeconfig ~/.onexai/declserver.kubeconfig apply -f hack/rbac-bindings-seed.yaml`
-- onexi mcp server启动命令：onexai mcp --mcp-transport streamable-http
+- 本地部署：`harness cmp start declserver controller-manager agent chat`（`cmp` 是 `compose` 的别名；服务目录见 `.harness.yaml`，`harness cmp list` 看状态，日志在 `/tmp/onex-logs/harness/`）
+- 控制面基线（SRE/admin 名单）：`kubectl --kubeconfig ~/.harness/declserver.kubeconfig apply -f hack/rbac-bindings-seed.yaml`
+- onexi mcp server启动命令：harness mcp --mcp-transport streamable-http
 
 ## 开发规范
-- 写码前用 MCP 工具加载对应规范（`onexai convention <sub>`，如 coding/error-return/logging/rest-api/architecture）
-- 工具清单见 `.claude/commands/onexai.md`；规范加载流程见 `.claude/skills/convention.md`
-- 强制：复用 onexstack 包（`onexai convention onexstack-reuse`）
+- 写码前用 MCP 工具加载对应规范（`harness convention <sub>`，如 coding/error-return/logging/rest-api/architecture）
+- 工具清单见 `.claude/commands/harness.md`；规范加载流程见 `.claude/skills/convention.md`
+- 强制：复用 onexstack 包（`harness convention onexstack-reuse`）
 
 ## Token Guardrails
-- 禁读：`internal/onexai/tplgen/statik.go`、`internal/onexai/rag/builtin/vectors_gen.go`、`*.pb.go`、`go.sum`
+- 禁读：`internal/harness/tplgen/assets.bin`、`internal/harness/rag/builtin/vectors_gen.go`、`*.pb.go`、`go.sum`
 - 规范按需加载：只调当前任务相关的单个 `convention_*`（合计约 440 KB，禁批量）
 - 精简表达，探索输出管道过滤（`| grep`、`| head -n 20`）
 
-## OneXAI 后端服务配置
-- oai-chat-apiserver 配置：/Users/colin/.onexai/oai-chat-apiserver.yaml
-- oai-agent-apiserver 配置：/Users/colin/.onexai/oai-agent-apiserver.yaml
+## harness 后端服务配置
+- oai-chat-apiserver 配置：/Users/colin/.harness/oai-chat-apiserver.yaml
+- oai-agent-apiserver 配置：/Users/colin/.harness/oai-agent-apiserver.yaml
 
 ## 服务及资产清单
-- onexai 模版路径：/Users/colin/workspace/golang/src/code.feizaonet.com/zcloud/onexai/internal/onexai/tpl
+- harness 模版路径：/Users/colin/workspace/golang/src/code.feizaonet.com/zcloud/harness/internal/harness/tpl
 
 ## 依赖升级（`go get -u=patch ./...` 可安全执行）
 本仓库现在能直接承接 `go get -u=patch ./...`，**无需手工回退**任何模块。下面三条是刻意的选择，改动前先看清楚：
@@ -60,8 +60,17 @@
 - 请用中文回答
 - 本机可能已经运行了某些服务，如果你需要连线测试，可以kill掉已运行的服务，启动你自己的服务进行测试
 - 要求整个方案、实现从性能、扩展能力、功能、易用性、简洁性等方面做到极致，符合最佳实践
-- 更新配置时，要同时更新  /Users/colin/.onexai/<服务名字>.yaml 中的YAML文件和onex/configs/<服务名字>.yaml 下的YAML文件。不要遗漏或者只更新其中一个
+- 更新配置时，要同时更新  /Users/colin/.harness/<服务名字>.yaml 中的YAML文件和onex/configs/<服务名字>.yaml 下的YAML文件。不要遗漏或者只更新其中一个
 - 我目前是采用本地部署，不需要构建和更新kubernees服务
-- 所有跟声明式相关的变更、所有好的变更、优化，都要看看，是否有价值先更新onexai create xxx 脚手架模版，然后再更新本仓库代码
+- 所有跟声明式相关的变更、所有好的变更、优化，都要看看，是否有价值先更新harness create xxx 脚手架模版，然后再更新本仓库代码
+
+## 测试凭证：
+- 可用的 onex 平台的密钥：
+  - 会员 AKSK：
+    - AccessKey：ak-sqI7Licflh2eVl3dGGmP
+    - SecretKey：sk-YvZuGgZinRYDc4kZORv8FACmre8VLaID
+  - 非会员 AKSK：
+    - AccessKey：ak-z815B2GHtFAoHc5RHLnX
+    - SecretKey：sk-aUd0VUw8u4BjdaeI0SOZZAP2JWzNHVHr
 
 

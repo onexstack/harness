@@ -10,7 +10,7 @@
 
 ## 使用
 
-1. 首次使用，先登录 oai-chat-apiserver（只需一次，token 与 server 地址会落盘到 `%USERPROFILE%\.onexai\onexai.db`）：
+1. 首次使用，先登录 oai-chat-apiserver（只需一次，token 与 server 地址会落盘到 `%USERPROFILE%\.harness\harness.db`）：
 
    ```bat
    harness.exe chat login --server http://localhost:8081 --user admin --password admin123

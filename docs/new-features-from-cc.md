@@ -7,7 +7,7 @@
 
 | 原则 | 含义 |
 |---|---|
-| 保留 onexai 架构 | 仍是 Clean Architecture（handler → biz → store）+ Wire 注入；**不引入** cc-connect 的 `Engine`/插件内核 |
+| 保留 harness 架构 | 仍是 Clean Architecture（handler → biz → store）+ Wire 注入；**不引入** cc-connect 的 `Engine`/插件内核 |
 | 只面向飞书 | **不做**多平台抽象；`im.Platform`、`im/registry.go`、`im/card/`、`im/lark/platform.go` 一律不引入，`pkg/larkcard` 不搬家 |
 | 选择性移植 | 只搬"设计"，不搬"框架"；每一处都落到仓库既有的包与约定里 |
 | 白送的边界才留 | 入站复用已有的 `im.Event`，出站复用 `stream.Sink`——**零新增适配层**，将来接第二个平台时改动局限在 sink 实现 |
@@ -23,7 +23,7 @@
 | 2 | 会话持久化 + generation 忙锁 + 排队 | `internal/chat/pkg/session/` | §2 |
 | 3 | 流式原语：单点 seq + 双阈值节流 + 失败降级 | `internal/chat/pkg/stream/` | §3 |
 | 4 | 9 级入站漏斗 + 审批文本短路 + 队列上限 + 每级指标 | `internal/chat/biz/v1/bot/funnel.go` | §4 |
-| 5 | 共享 CLI Agent 运行时 + `onexai code --stream` | `pkg/agentcli/`、`internal/onexai/cmd/code/` | §5 |
+| 5 | 共享 CLI Agent 运行时 + `harness code --stream` | `pkg/agentcli/`、`internal/harness/cmd/code/` | §5 |
 | 6 | Agent 后端端口化 | `internal/chat/pkg/agent/`(+`/llm`) | §6 |
 | 7 | 本机 CLI Agent 作为第二后端 + `/new` `/switch` `/dir` | `internal/chat/pkg/agent/cli/`、`pkg/command/ai/` | §7 |
 | 8 | i18n / RBAC / `/sessions` `/doctor` / instance lock | `pkg/i18n`、`pkg/command/core/`、`cmd/oai-chat-apiserver/app/` | §8 |
@@ -70,7 +70,7 @@ go build ./cmd/oai-chat-apiserver/...
 ./oai-chat-apiserver --config configs/oai-chat-apiserver.dev.yaml
 ```
 
-> ⚠️ **绝不**把线上配置 `~/.onexai/oai-chat-apiserver.yaml` 的内容打印出来（含 Lark app-secret、MySQL 密码、JWT key、LLM API key）。需要核对某个键时用 `grep -n '^\s*<key>' ~/.onexai/oai-chat-apiserver.yaml` 取行号与键名，不要 `cat`。
+> ⚠️ **绝不**把线上配置 `~/.harness/oai-chat-apiserver.yaml` 的内容打印出来（含 Lark app-secret、MySQL 密码、JWT key、LLM API key）。需要核对某个键时用 `grep -n '^\s*<key>' ~/.harness/oai-chat-apiserver.yaml` 取行号与键名，不要 `cat`。
 
 同样的键也可用 `--chat.session.idle-timeout=10m` 这类 flag 覆盖。
 
@@ -113,7 +113,7 @@ go test -v      -run 'TestSessionSubmitSecondMessageQueues|TestConcurrentSubmits
 **(b) 看快照文件真的落在盘上**：起一次服务并发一条消息，然后：
 
 ```bash
-ls -l ~/.onexai/chat/sessions/
+ls -l ~/.harness/chat/sessions/
 ```
 
 用一个不存在的 key 或改成非法 JSON 再重启，服务应**正常启动**并把该会话当新会话处理（`TestCorruptSnapshotIsDiscarded`）。
@@ -203,7 +203,7 @@ go test -v -run 'TestDuplicateDropped' ./internal/chat/handler/...
 
 ---
 
-## 5. 共享 CLI Agent 运行时 + `onexai code --stream`
+## 5. 共享 CLI Agent 运行时 + `harness code --stream`
 
 **是什么**：`pkg/agentcli` 是 **CLI 与 chat 共享**的本地 CLI Agent 运行时——起进程、解 stream-json 事件、暴露 `<-chan Event`，**零渲染依赖**。
 
@@ -223,7 +223,7 @@ go test -v -run 'TestDuplicateDropped' ./internal/chat/handler/...
 | 问题 | 修法 |
 |---|---|
 | 子进程**默认跳过权限**（原 `--dangerously-skip-permissions`） | 默认改为 `--permission-prompt-tool stdio`（可交互审批）；skip 降级为显式 opt-in。**在"飞书群里能驱动本机进程"之后，旧的默认值是不可接受的** |
-| 完成信号靠魔法字符串 `<onexai-done/>` 子串匹配 | 改用 `type=="result"` 事件（`TestFinalTextPrefersResultEvent`） |
+| 完成信号靠魔法字符串 `<harness-done/>` 子串匹配 | 改用 `type=="result"` 事件（`TestFinalTextPrefersResultEvent`） |
 | scanner 行上限 1MB，一条大 `tool_result`（读大文件、`kubectl get -o json`）即 `ErrTooLong` 杀掉会话 | 统一 `MaxLineBytes = 8<<20`（`TestDecodeLargeToolResult`） |
 
 ### 体验方法
@@ -239,14 +239,14 @@ go test -v -run 'TestRunStreamsEvents|TestRunAnswersAPermissionRequest|TestRunCa
 go test -v -run 'TestAgentCLIImportsNothingInternal' ./pkg/agentcli/...
 ```
 
-最后一条是 **R12 边界守卫**：静态扫描 `pkg/agentcli` 的所有源文件，一旦有人 import `internal/chat/**` 或 `internal/onexai/**` 就失败。它防的是"共享包被塞进渲染或服务端类型"这类一旦发生就迅速失控的耦合。
+最后一条是 **R12 边界守卫**：静态扫描 `pkg/agentcli` 的所有源文件，一旦有人 import `internal/chat/**` 或 `internal/harness/**` 就失败。它防的是"共享包被塞进渲染或服务端类型"这类一旦发生就迅速失控的耦合。
 
-**(b) 命令行体验——`onexai code` 现在有三档**：
+**(b) 命令行体验——`harness code` 现在有三档**：
 
 ```bash
-onexai code                 # 现状档：Agent SDK + Bubble Tea TUI（行为不变）
-onexai code --native        # 现状档：exec claude，继承终端（行为不变）
-onexai code --stream "解释这个仓库的目录结构"   # ★ 新增档：onexai 托管会话
+harness code                 # 现状档：Agent SDK + Bubble Tea TUI（行为不变）
+harness code --native        # 现状档：exec claude，继承终端（行为不变）
+harness code --stream "解释这个仓库的目录结构"   # ★ 新增档：harness 托管会话
 ```
 
 `--stream` 档的相关 flag：
@@ -264,15 +264,15 @@ onexai code --stream "解释这个仓库的目录结构"   # ★ 新增档：one
 **最有价值的体验点是审批默认值变了**：跑一次需要写文件的操作，确认**默认走交互审批**（终端会问你），而不是像以前那样默默跳过。
 
 ```bash
-go test -v -run 'TestCodeCommandWiresTheSupervisedTier|TestCodeCommandIsNotAnMCPTool|TestPromptFromArgs' ./internal/onexai/cmd/code/...
+go test -v -run 'TestCodeCommandWiresTheSupervisedTier|TestCodeCommandIsNotAnMCPTool|TestPromptFromArgs' ./internal/harness/cmd/code/...
 ```
 
-`TestCodeCommandIsNotAnMCPTool` 守的是仓库既有约定：**任何"起子进程并跑到结束"的命令必须**在 `Annotations` 里加 `cobrax.AnnotationMCPTool: "false"`，否则会被 `onexai mcp` 当成同步工具暴露、阻塞客户端且无人能应答。
+`TestCodeCommandIsNotAnMCPTool` 守的是仓库既有约定：**任何"起子进程并跑到结束"的命令必须**在 `Annotations` 里加 `cobrax.AnnotationMCPTool: "false"`，否则会被 `harness mcp` 当成同步工具暴露、阻塞客户端且无人能应答。
 
-**(c) 回归既有命令**：`onexai prd run` 与 `onexai review` 已改为调用 `agentcli`。它们现在需要**显式**传 skip 才能保持原有的无人值守行为——这是有意的方向性变更（更安全），需要单独确认：
+**(c) 回归既有命令**：`harness prd run` 与 `harness review` 已改为调用 `agentcli`。它们现在需要**显式**传 skip 才能保持原有的无人值守行为——这是有意的方向性变更（更安全），需要单独确认：
 
 ```bash
-go test -v -run 'TestPrd|TestReview' ./internal/onexai/...
+go test -v -run 'TestPrd|TestReview' ./internal/harness/...
 ```
 
 ---
@@ -342,7 +342,7 @@ chat:
     cli:
       enabled: true
       max-sessions: 4
-      workspace-root: "/tmp/onexai-workspaces"   # enabled 为 true 时必填，绝对路径
+      workspace-root: "/tmp/harness-workspaces"   # enabled 为 true 时必填，绝对路径
       allowed-dirs: ["/data/code"]               # 可选：再放开几个已存在的目录
       permission-mode: stdio
 ```
@@ -357,7 +357,7 @@ go test -v -run 'TestCLIBackendRefusedUnderPermissiveAuth|TestConfigCarriesChatO
 
 1. `/new --backend=cli` → 会话切到本机 backend。
 2. 提问"看看当前目录有什么文件" → 在飞书完成一次**工具审批**，看到文件列表。
-3. `/dir` → 报告本对话的工作目录（会话自带）与可用根目录；`/dir /data/code/onexai` 指向一个已存在的仓库；`/dir --default` 回去。
+3. `/dir` → 报告本对话的工作目录（会话自带）与可用根目录；`/dir /data/code/harness` 指向一个已存在的仓库；`/dir --default` 回去。
 4. `/dir /tmp`（越界）→ 被拒绝，且**快照未被写入**（对话仍指向原处）。
 5. 等 `idle-timeout`（默认 15m，测试时可调小）后 `ps` 确认**无孤儿进程**。
 6. 确认 workspace 在 `workspace-root` 下是**独立子目录**。
@@ -389,7 +389,7 @@ go test -v -run 'TestI18nFallbackChain|TestNilTranslatorRendersTheSource|TestArg
 `roles.admin-user-ids` 是 `lark.sre-user-ids` 的**超集**（取并集，不是替换），因此现有部署的权限不变。新注解 `x-admin-only` 与 `x-sre-only` 并存，闸门在 `/new`、`/switch`、`/dir`、`/sessions`、`/doctor` 上。
 
 > **已被取代（2026-10-08）**：两个配置键都删了，名单改为 `chat.setting` 的两行
-> （`onexai-sre-user-id` / `onexai-admin-user-id`，值为 user_id 的 JSON 数组），
+> （`harness-sre-user-id` / `harness-admin-user-id`，值为 user_id 的 JSON 数组），
 > 由 `internal/chat/pkg/roleset` 每分钟重读。「admin 是 SRE 的超集」这条**不变**，
 > 变的是它从哪读。见 `docs/design/console-platform.md` 第 3 节。
 
@@ -426,7 +426,7 @@ go test -v -run 'TestInstanceLock' ./cmd/oai-chat-apiserver/app/...
 
 ### 8.5 死代码清理
 
-删除 `im.StreamHandle` / `im.StreamOptions` 这对死抽象（bot 路径零引用），以及 §5 里三份重复的解析函数与 `<onexai-done/>` 魔法字符串。
+删除 `im.StreamHandle` / `im.StreamOptions` 这对死抽象（bot 路径零引用），以及 §5 里三份重复的解析函数与 `<harness-done/>` 魔法字符串。
 
 ```bash
 go test -v -run 'TestNoDeadStreamTypes' ./internal/chat/im/...
@@ -443,8 +443,8 @@ go test -v -run 'TestBotKeepsNoConversationPreferences|TestPreferencesDoNotCreat
 # 构建与静态检查
 make build
 make format
-go vet ./internal/chat/... ./pkg/agentcli/... ./internal/onexai/prd/... ./internal/onexai/review/... ./internal/onexai/cmd/code/...
-# 注：本次核对过的三棵树 vet 干净。internal/onexai/cmd/sysload 有 3 处**改动前就存在**的
+go vet ./internal/chat/... ./pkg/agentcli/... ./internal/harness/prd/... ./internal/harness/review/... ./internal/harness/cmd/code/...
+# 注：本次核对过的三棵树 vet 干净。internal/harness/cmd/sysload 有 3 处**改动前就存在**的
 # vet 报告（格式串参数类型不匹配 / 非常量格式串 / 不可达代码），未在本次范围内，故不列入上面这条。
 go generate ./internal/chat/...   # 改过 Wire 或 tpl 后的第一步
 
@@ -461,7 +461,7 @@ go test -v    -run 'TestDoctor' ./internal/chat/pkg/command/core/...
 go test -v    -run 'TestI18n' ./internal/chat/pkg/i18n/...
 go test -v    -run 'TestRequiresAdmin|TestRequiresSRERole|TestAdminAndSREBothAnnotated' ./internal/chat/pkg/command
 go test -v    -run 'TestInstanceLock|TestCLIBackendRefusedUnderPermissiveAuth' ./cmd/oai-chat-apiserver/app/...
-go test -v    -run 'TestCodeCommand|TestPromptFromArgs' ./internal/onexai/cmd/code/...
+go test -v    -run 'TestCodeCommand|TestPromptFromArgs' ./internal/harness/cmd/code/...
 ```
 
 **手工端到端——飞书侧**（`im-backend: lark`、`event-mode: websocket`、`agent.endpoint` 指向本地 agent）：
@@ -473,16 +473,16 @@ go test -v    -run 'TestCodeCommand|TestPromptFromArgs' ./internal/onexai/cmd/co
 5. 审批挂起时输入 `/help` → 帮助正常渲染，审批**仍未决**。
 6. `/askai`、`/help`、`/new`、`/switch`、`/dir`、`/sessions`、`/doctor` → 命令与卡片渲染正常。
 7. ~~重启 chat → 此前活跃的 CLI 会话被标为已结束并给出 `/new` 提示。~~ **本步当前跑不过**：`RecoverAfterRestart` 没有调用者，提示不会发出（见 §3 现状说明）。留作第二轮 Phase 3 的验收步骤，不要在它修好之前把本步当作已通过。
-8. `onexai chat` TUI 连 `GET /v1/ws` → 与飞书**同时**看到同一条流（验证两个 sink 并行、seq 不乱）。
+8. `harness chat` TUI 连 `GET /v1/ws` → 与飞书**同时**看到同一条流（验证两个 sink 并行、seq 不乱）。
 9. 群里 @机器人 才触发，未 @ 不触发。
 10. 打开 CLI 后端：`/new --backend=cli` → 让 agent 列目录并完成一次审批；`idle-timeout` 后 `ps` 确认无孤儿进程。
 
 **手工端到端——CLI 侧**：
 
-11. `onexai code` / `onexai code --native` → 与改动前一致。
-12. `onexai code --stream` → 事件流式渲染；触发一次需审批的工具，确认**默认走交互审批**。
-13. `onexai prd run` / `onexai review` → 行为一致（若走无人值守流水线，需显式传 skip，见 §5）。
-14. `onexai mcp` 的工单列表里**不应出现** `code --stream`。
+11. `harness code` / `harness code --native` → 与改动前一致。
+12. `harness code --stream` → 事件流式渲染；触发一次需审批的工具，确认**默认走交互审批**。
+13. `harness prd run` / `harness review` → 行为一致（若走无人值守流水线，需显式传 skip，见 §5）。
+14. `harness mcp` 的工单列表里**不应出现** `code --stream`。
 
 ---
 
@@ -500,6 +500,6 @@ go test -v    -run 'TestCodeCommand|TestPromptFromArgs' ./internal/onexai/cmd/co
 | 处理方案 §10 的 5 个待确认项 | 未决：`wide_screen_mode` 去留、agent 重启后续接 run 的能力、`admin` 是新角色还是 SRE 改名、CLI 权限模式默认值变更对 PRD 自动化的影响、飞书按会话限流阈值 |
 | 手工飞书端到端 | **未执行**——当前环境没有活的飞书租户。§9 的飞书侧步骤是待执行清单，不是已通过的记录 |
 
-**已知的环境限制**（与本次改动无关）：`go run ./cmd/onexai` 在 `github.com/shoenig/go-m1cpu` 的 cgo 初始化处 SIGSEGV；macOS 无 `timeout`；`internal/onexai/prd/display`、`semver/gpg`、`semver/task/*`、`cmd/sysload` 存在**改动前就有**的失败（`cmd/sysload/sysload_v2.go` 另有 3 处改动前的 `go vet` 报告）；`examples/` 不参与构建；`cp` 被别名成 `cp -i`（脚本里用 `/bin/cp`）。
+**已知的环境限制**（与本次改动无关）：`go run ./cmd/harness` 在 `github.com/shoenig/go-m1cpu` 的 cgo 初始化处 SIGSEGV；macOS 无 `timeout`；`internal/harness/prd/display`、`semver/gpg`、`semver/task/*`、`cmd/sysload` 存在**改动前就有**的失败（`cmd/sysload/sysload_v2.go` 另有 3 处改动前的 `go vet` 报告）；`examples/` 不参与构建；`cp` 被别名成 `cp -i`（脚本里用 `/bin/cp`）。
 
 > 本文档 §9 里的逐条命令在写入时都**实际跑过并通过**；§10 中标为"未执行/未做"的项没有跑过，两者不要混读。

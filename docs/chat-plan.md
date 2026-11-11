@@ -1,13 +1,13 @@
-# OneXAI Chat Mode — 详细设计方案
+# Harness Chat Mode — 详细设计方案
 
 ## 1. 背景与目标
 
-OneXAI 需要在现有 CLI 工具基础上新增一个完整的聊天模式 (`onexai chat`)，作为飞书（Lark）、OpenIM 等 IM 系统的命令行客户端。核心目标：
+Harness 需要在现有 CLI 工具基础上新增一个完整的聊天模式 (`harness chat`)，作为飞书（Lark）、OpenIM 等 IM 系统的命令行客户端。核心目标：
 
 - 实时、一致地同步后端 IM 系统的消息（群聊 + 私聊）
 - 在聊天模式中支持独立命令命名空间（`/askai`、`/oncall` 等），与非聊天命令隔离
 - 支持多 IM 后端（飞书、OpenIM，可扩展）
-- 支持自定义命令（`.onexai/commands/` 目录），可注册为 MCP Tool
+- 支持自定义命令（`.harness/commands/` 目录），可注册为 MCP Tool
 - 后端服务 `oai-apiserver` 统一处理 IM 事件和业务逻辑
 
 ---
@@ -16,9 +16,9 @@ OneXAI 需要在现有 CLI 工具基础上新增一个完整的聊天模式 (`on
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
-│                     onexai (客户端)                          │
+│                     harness (客户端)                          │
 │  ┌──────────────────────────────────────────────────────┐   │
-│  │  onexai chat [--backend lark|openim] [--group <id>]  │   │
+│  │  harness chat [--backend lark|openim] [--group <id>]  │   │
 │  │                                                      │   │
 │  │  ┌─────────────┐  ┌────────────────┐  ┌──────────┐  │   │
 │  │  │  会话列表面板  │  │   消息流面板    │  │  输入框   │  │   │
@@ -26,7 +26,7 @@ OneXAI 需要在现有 CLI 工具基础上新增一个完整的聊天模式 (`on
 │  │  └─────────────┘  └────────────────┘  └──────────┘  │   │
 │  └──────────────────────────────────────────────────────┘   │
 └──────────────────┬──────────────────────────────────────────┘
-                   │ WebSocket  (onexai wire protocol)
+                   │ WebSocket  (harness wire protocol)
                    │
 ┌──────────────────▼──────────────────────────────────────────┐
 │                    oai-apiserver (后端)                       │
@@ -59,7 +59,7 @@ OneXAI 需要在现有 CLI 工具基础上新增一个完整的聊天模式 (`on
 
 ### 决策：WebSocket + REST
 
-**onexai 客户端 ↔ oai-apiserver：**
+**harness 客户端 ↔ oai-apiserver：**
 - **WebSocket** 作为主通道：实时接收服务端推送消息，发送聊天消息和命令
 - **REST API** 作为管理通道：登录/认证、查询会话列表、加载历史消息等非实时操作
 
@@ -178,12 +178,12 @@ internal/apiserver/
 │   │   ├── dynamicruntime.go # DynamicRuntime + RequestSource + Receiver + context helpers
 │   │   └── responder.go    # Responder 接口 + CommandResult + 四种实现
 │   ├── wshub/
-│   │   ├── hub.go          # WS Hub：管理所有 onexai 客户端连接
+│   │   ├── hub.go          # WS Hub：管理所有 harness 客户端连接
 │   │   ├── client.go       # 单个 WS 连接（readPump/writePump）
 │   │   └── message.go      # ServerFrame/ClientFrame 定义
 │   ├── cmdregistry/
 │   │   ├── registry.go     # CommandFactory + Register/Execute/Names
-│   │   └── custom.go       # RegisterCustomCommands（扫描 .onexai/commands/）
+│   │   └── custom.go       # RegisterCustomCommands（扫描 .harness/commands/）
 │   └── middleware/
 │       └── auth.go         # JWT Bearer Token 验证 Gin 中间件
 │
@@ -265,11 +265,11 @@ type Event struct {
 **认证流程：**
 
 ```
-onexai chat --backend lark
+harness chat --backend lark
     → POST /v1/auth/login { "provider": "lark", "lark_token": "<lark_user_access_token>" }
     → oai-apiserver 验证 lark_token（调用 Lark API 获取 user info）
     → 返回 JWT（含 user_id、open_id、provider）
-    → onexai 保存 JWT 到 ~/.onexai/token
+    → harness 保存 JWT 到 ~/.harness/token
     → 后续 WS 连接带上 JWT：ws://host:port/v1/ws?token=<jwt>
 ```
 
@@ -285,13 +285,13 @@ onexai chat --backend lark
 
 ---
 
-## 6. 客户端：onexai chat
+## 6. 客户端：harness chat
 
 ### 6.1 TUI 布局（Bubble Tea v2 + Lipgloss v2）
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
-│  OneXAI Chat  [lark] ●connected     [press ? for help]   q:quit │
+│  Harness Chat  [lark] ●connected     [press ? for help]   q:quit │
 ├──────────────┬──────────────────────────────────────────────────┤
 │  会话列表    │  # SRE运维群                              2026-08-04 │
 │              │                                                   │
@@ -319,7 +319,7 @@ onexai chat --backend lark
 ### 6.2 目录结构
 
 ```
-internal/onexai/
+internal/harness/
 ├── cmd/
 │   └── ai/
 │       └── chat/
@@ -328,7 +328,7 @@ internal/onexai/
 │
 └── chat/
     ├── client.go              # ChatClient：WS 连接管理，消息发送/接收
-    ├── auth.go                # Token 管理（加载、刷新、保存 ~/.onexai/token）
+    ├── auth.go                # Token 管理（加载、刷新、保存 ~/.harness/token）
     ├── tui/
     │   ├── model.go           # Bubble Tea 顶层 Model
     │   ├── conversation_list.go # 左侧会话列表组件
@@ -337,9 +337,9 @@ internal/onexai/
     │   ├── styles.go          # Lipgloss 样式定义
     │   └── keys.go            # 键盘绑定（vim风格：j/k 导航，i 进入输入）
     ├── commands/
-    │   ├── registry.go        # 聊天命令注册表：扫描 cobra 注解 + .onexai/commands/
+    │   ├── registry.go        # 聊天命令注册表：扫描 cobra 注解 + .harness/commands/
     │   ├── builtin.go         # 内置聊天命令列表（/help, /quit 等）
-    │   ├── custom.go          # 自定义命令加载（.onexai/commands/ 可执行文件）
+    │   ├── custom.go          # 自定义命令加载（.harness/commands/ 可执行文件）
     │   └── completer.go       # /补全逻辑（命令名 + flag 补全）
     └── renderer/
         └── markdown.go        # 消息 Markdown 渲染（glamour）
@@ -457,17 +457,17 @@ const (
 ### 7.3 客户端目录
 
 ```
-internal/onexai/
+internal/harness/
 ├── cmd/ai/chat/
 │   ├── chat.go          # NewCmdChat：flag 解析 → StartChatMode
 │   └── options.go       # ChatOptions（--server, --backend, --group）
 │
 └── chat/
     ├── client.go        # ChatClient：WS 连接管理、消息收发
-    ├── auth.go          # Token 加载/保存（~/.onexai/token）
+    ├── auth.go          # Token 加载/保存（~/.harness/token）
     ├── command/
     │   ├── registry.go  # 客户端本地命令注册表（供 TUI 补全使用）
-    │   ├── discover.go  # 扫描 .onexai/commands/，注册自定义命令
+    │   ├── discover.go  # 扫描 .harness/commands/，注册自定义命令
     │   └── completer.go # /补全逻辑
     ├── tui/
     │   ├── model.go
@@ -500,7 +500,7 @@ const (
     RequestSourceLark RequestSource = "lark"  // 飞书群聊/私聊消息触发
     RequestSourceAPI  RequestSource = "api"   // REST OpenAPI 直接调用
     RequestSourceMCP  RequestSource = "mcp"   // MCP Tool 调用
-    RequestSourceTUI  RequestSource = "tui"   // onexai chat TUI（WebSocket）
+    RequestSourceTUI  RequestSource = "tui"   // harness chat TUI（WebSocket）
 )
 ```
 
@@ -673,10 +673,10 @@ MCP tool call: "duty" { "module": "sre" }
       → 返回 MCP tool_result 文本
 ```
 
-#### 路径 4：onexai TUI 触发（WebSocket）
+#### 路径 4：harness TUI 触发（WebSocket）
 
 ```
-onexai chat TUI 发送 WS frame:
+harness chat TUI 发送 WS frame:
   { "type": "command", "request_id": "r1", "conv_id": "oc_xxx",
     "payload": { "cmd": "/askai 分析告警" } }
 
@@ -731,32 +731,32 @@ func init() {
 ### 9.1 目录约定
 
 ```
-.onexai/
+.harness/
 ├── commands/
-│   ├── onexai-deploy         # 可执行文件，命令名 "deploy"
-│   ├── onexai-status         # 命令名 "status"
-│   └── onexai-restart.sh     # shell 脚本也支持（需有执行权限）
+│   ├── harness-deploy         # 可执行文件，命令名 "deploy"
+│   ├── harness-status         # 命令名 "status"
+│   └── harness-restart.sh     # shell 脚本也支持（需有执行权限）
 └── config.yaml
 ```
 
-命名规则：`onexai-<command-name>`（与 kubectl plugin 一致）。
+命名规则：`harness-<command-name>`（与 kubectl plugin 一致）。
 
 ### 9.2 自动发现与注册
 
-服务启动时（或 onexai chat 启动时）扫描 `.onexai/commands/`，
+服务启动时（或 harness chat 启动时）扫描 `.harness/commands/`，
 将每个可执行文件注册到 `cmdregistry`：
 
 ```go
 // internal/apiserver/pkg/cmdregistry/custom.go
 
-// RegisterCustomCommands 扫描 dir，将 onexai-* 可执行文件注册为命令
+// RegisterCustomCommands 扫描 dir，将 harness-* 可执行文件注册为命令
 func RegisterCustomCommands(dir string) error {
     entries, _ := os.ReadDir(dir)
     for _, e := range entries {
-        if !isExecutable(e) || !strings.HasPrefix(e.Name(), "onexai-") {
+        if !isExecutable(e) || !strings.HasPrefix(e.Name(), "harness-") {
             continue
         }
-        name := strings.TrimPrefix(e.Name(), "onexai-")
+        name := strings.TrimPrefix(e.Name(), "harness-")
         binPath := filepath.Join(dir, e.Name())
         Register(name, buildCustomFactory(name, binPath))
     }
@@ -787,17 +787,17 @@ func buildCustomFactory(name, binPath string) CommandFactory {
 
 ### 9.4 注册为 MCP Tool
 
-在 `.onexai/commands/` 旁边放同名 `.meta.yaml` 文件声明 MCP 元数据：
+在 `.harness/commands/` 旁边放同名 `.meta.yaml` 文件声明 MCP 元数据：
 
 ```yaml
-# .onexai/commands/onexai-deploy.meta.yaml
+# .harness/commands/harness-deploy.meta.yaml
 mcp:
   enabled: true
   description: "Deploy service to specified environment"
   read_only: false
 ```
 
-`onexai ide init` 读取 `.meta.yaml`，为 `mcp.enabled: true` 的自定义命令生成
+`harness ide init` 读取 `.meta.yaml`，为 `mcp.enabled: true` 的自定义命令生成
 MCP Tool schema（从 `--help` 输出的 flags 自动推导），并写入 IDE 配置文件。
 
 ---
@@ -826,7 +826,7 @@ Lark WS/Webhook 事件
     → oai-apiserver 消费 Events() channel
         → 判断是否为命令（"/" 前缀）
         → 命令：CommandExecutor 执行，结果回写 Lark
-        → 普通消息：广播到已订阅该会话的所有 onexai WS 客户端
+        → 普通消息：广播到已订阅该会话的所有 harness WS 客户端
 ```
 
 ### 9.3 消息发送
@@ -960,31 +960,31 @@ JWT Payload：
 
 ### Phase 1：基础设施（2周）
 
-**目标：** oai-apiserver 能启动，onexai chat 能连接并收发消息
+**目标：** oai-apiserver 能启动，harness chat 能连接并收发消息
 
 - [x] 创建 `cmd/oai-apiserver` 目录结构
 - [x] 实现 Wire DI：DB + Store + WS Hub + Auth
 - [x] 实现 WS Hub（`internal/apiserver/pkg/wshub/`）
-  - `hub.go`：管理所有 onexai 客户端连接，广播消息
+  - `hub.go`：管理所有 harness 客户端连接，广播消息
   - `client.go`：单个 WS 连接的 readPump/writePump
 - [x] 实现认证接口（local + apikey provider）
   - `POST /v1/auth/login`
   - JWT 签发（`onexstack/pkg/authn/jwt`）
 - [x] 实现 IM 接口抽象（`internal/apiserver/im/interface.go`）
-- [x] 实现客户端 `internal/onexai/chat/client.go`
+- [x] 实现客户端 `internal/harness/chat/client.go`
   - WS 连接管理（连接、重连、心跳）
-  - Token 加载/保存 (`~/.onexai/token`)
-- [x] 实现基础 TUI 骨架（`internal/onexai/chat/tui/`）
+  - Token 加载/保存 (`~/.harness/token`)
+- [x] 实现基础 TUI 骨架（`internal/harness/chat/tui/`）
   - 三面板布局（会话列表、消息流、输入框）
   - 导航键（j/k，Enter，i/Esc）
 
-**验收：** `onexai chat --server localhost:8080 --backend local` 能登录并看到空的会话列表
+**验收：** `harness chat --server localhost:8080 --backend local` 能登录并看到空的会话列表
 
 ---
 
 ### Phase 2：飞书集成（2周）
 
-**目标：** 飞书群聊和私聊消息实时同步到 onexai TUI
+**目标：** 飞书群聊和私聊消息实时同步到 harness TUI
 
 - [x] 实现 `LarkBackend`（复用 opsassist 实现）
   - WebSocket 模式事件接收
@@ -994,12 +994,12 @@ JWT Payload：
   - `POST /v1/auth/login { provider: "lark", lark_token: "..." }`
   - 调用 Lark `/auth/v3/app_access_token` 验证 token
 - [x] oai-apiserver 消费 LarkBackend Events：
-  - 新消息 → 推送到订阅该会话的所有 onexai WS 客户端
-- [x] `onexai chat` 订阅会话（`subscribe` frame）
+  - 新消息 → 推送到订阅该会话的所有 harness WS 客户端
+- [x] `harness chat` 订阅会话（`subscribe` frame）
 - [x] TUI `MessageView` 实时追加新消息
 - [x] TUI `ConversationList` 显示 Lark 群组/私聊列表
 
-**验收：** 飞书群内发消息，onexai TUI 实时显示；onexai 发消息，飞书群可见
+**验收：** 飞书群内发消息，harness TUI 实时显示；harness 发消息，飞书群可见
 
 ---
 
@@ -1014,7 +1014,7 @@ JWT Payload：
   - `StructuredResponder`（REST/MCP 共用，按 Source 切换行为）
   - `TUIResponder`（通过 WS Hub 推送流式 `command_output` 帧）
 - [x] 实现 `pkg/cmdregistry/registry.go`：`CommandFactory` + `Register / Execute / Names`
-- [x] 实现 `pkg/cmdregistry/custom.go`：`RegisterCustomCommands`（扫描 `.onexai/commands/`）
+- [x] 实现 `pkg/cmdregistry/custom.go`：`RegisterCustomCommands`（扫描 `.harness/commands/`）
 - [x] 实现 `command/cmd.go`：`NewChatCommandTree` / `HideCommands` / `ValidateCommands`
   - `core/`：`/help`（按域分组）、`/version`
   - `ai/`：`/askai`（流式输出）、`/clear`
@@ -1023,7 +1023,7 @@ JWT Payload：
   - `POST /v1/cli/:cmdname`（按名直接调用）
   - `GET /v1/commands`（列出全部命令树）
 - [x] TUI `input_box.go` 实现 `/` 补全（从本地 cmdregistry 读取）
-- [x] `onexai chat --help` 不显示 `AnnotationChatOnly` 命令
+- [x] `harness chat --help` 不显示 `AnnotationChatOnly` 命令
 
 **验收：** TUI 输入 `/askai 你好` 得到流式回复；`POST /v1/commands/exec` 返回 JSON；MCP 调用同一命令返回 tool_result 文本
 
@@ -1048,18 +1048,18 @@ JWT Payload：
   - WS 连接（port 10001，json 帧）
   - `WSPushMsg(2001)` 接收，`WSSendMsg(1003)` 发送
   - 会话列表（`/jssdk/get_active_conversations`）
-- [x] `onexai chat --backend openim --server localhost:10002`
+- [x] `harness chat --backend openim --server localhost:10002`
 
 ---
 
 ### Phase 6：自定义命令（1周）
 
-**目标：** `.onexai/commands/` 中的可执行文件自动注册为命令，三种调用方式全部可用
+**目标：** `.harness/commands/` 中的可执行文件自动注册为命令，三种调用方式全部可用
 
 - [x] `buildCustomFactory`：通过 `--help` 输出懒加载解析 flags，构造透传 cobra.Command
-- [x] 服务启动时调用 `cmdregistry.RegisterCustomCommands(".onexai/commands/")`
+- [x] 服务启动时调用 `cmdregistry.RegisterCustomCommands(".harness/commands/")`
 - [x] 实现 `.meta.yaml` 解析（mcp.enabled 等字段）
-- [x] `onexai ide init` 扫描 `.onexai/commands/`，为 `mcp.enabled: true` 的命令生成 MCP Tool schema
+- [x] `harness ide init` 扫描 `.harness/commands/`，为 `mcp.enabled: true` 的命令生成 MCP Tool schema
 
 ---
 
@@ -1071,7 +1071,7 @@ JWT Payload：
 - [x] 未读消息计数
 - [ ] 桌面通知（@我 时）
 - [ ] 多 IM 后端同时连接
-- [x] `.onexai/config.yaml` 配置持久化
+- [x] `.harness/config.yaml` 配置持久化
 
 ---
 
@@ -1087,8 +1087,8 @@ JWT Payload：
 | `openim-server/internal/msggateway/` | OpenIM WS 协议实现 |
 | `slack-term/context/context.go` | TUI 多面板布局参考 |
 | `slack-term/handlers/event.go` | 实时消息处理 |
-| `onexai/internal/onexai/shell/model.go` | 现有 Bubble Tea shell 实现 |
-| `onexai/internal/onexai/tpl/project/internal/apiserver/handler/gin/websocket.go` | WS Hub 模板 |
+| `harness/internal/harness/shell/model.go` | 现有 Bubble Tea shell 实现 |
+| `harness/internal/harness/tpl/project/internal/apiserver/handler/gin/websocket.go` | WS Hub 模板 |
 
 ---
 
@@ -1125,7 +1125,7 @@ log:
   format: "json"
 ```
 
-### onexai 客户端配置（`~/.onexai/config.yaml`）
+### harness 客户端配置（`~/.harness/config.yaml`）
 
 ```yaml
 default_server: "https://oai-apiserver.example.com"
@@ -1142,7 +1142,7 @@ servers:
 
 ## 17. 接口兼容性考虑
 
-- **onexai 向后兼容**：`onexai chat` 当前功能（交互式 shell）在未配置 server 时降级为现有模式
+- **harness 向后兼容**：`harness chat` 当前功能（交互式 shell）在未配置 server 时降级为现有模式
 - **IMBackend 扩展**：未来接入微信企业版、DingTalk 等，只需实现 `Backend` 接口
 - **命令共享**：现有 `prd`、`rag` 等命令通过添加注解即可出现在聊天模式中，无需修改命令逻辑
 
