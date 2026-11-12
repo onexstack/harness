@@ -4,7 +4,7 @@ require (
     gorm.io/plugin/dbresolver v1.6.2
     github.com/onexstack/onexstack v1.0.7
 {{- if or (hasRESTSDK .WebServers) (hasOneXMesh .WebServers) }}
-    github.com/onexstack/onexmesh v0.0.5
+    github.com/onexstack/onexmesh v0.0.6
 {{- end }}
     // Pin the otel family to the version line supported by onexstack v1.0.6.
     // pkg/otelslog uses the otel/log v0.14 API; log v0.22+ switched to

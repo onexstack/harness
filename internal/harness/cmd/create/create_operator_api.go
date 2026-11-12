@@ -180,7 +180,7 @@ func (o *OperatorAPIOptions) Run(f cmdutil.Factory, _ []string) error {
 	}
 
 	if o.ShowTips {
-		fmt.Printf("  generated CRD %s.%s/%s and controller %s\n", o.Group, o.Project.M.ModuleName, o.Version, ctrl.ControllerName())
+		fmt.Printf("  generated CRD %s/%s and controller %s\n", crd.GroupName, o.Version, ctrl.ControllerName())
 	}
 	return nil
 }

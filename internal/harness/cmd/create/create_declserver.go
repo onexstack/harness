@@ -19,6 +19,7 @@ import (
 type DeclServerOptions struct {
 	RootDir  string
 	ShowTips bool
+	Force    bool // --force (inherited from the create command)
 
 	// Service-specific flags (matching types.DeclServer YAML fields)
 	BinaryName string // --binary-name (REQUIRED)
@@ -129,7 +130,9 @@ func NewCmdDeclServer(f cmdutil.Factory, ioStreams genericiooptions.IOStreams) *
 }
 
 // Complete resolves the root directory and constructs the Project object.
-func (o *DeclServerOptions) Complete(f cmdutil.Factory, _ *cobra.Command, args []string) error {
+func (o *DeclServerOptions) Complete(f cmdutil.Factory, cmd *cobra.Command, args []string) error {
+	o.Force, _ = cmd.Flags().GetBool("force")
+
 	rootDir, err := resolveRootDir(args)
 	if err != nil {
 		return err
@@ -170,7 +173,7 @@ func (o *DeclServerOptions) Validate(_ *cobra.Command, _ []string) error {
 // Run generates project files and prints next steps.
 func (o *DeclServerOptions) Run(f cmdutil.Factory, ioStreams genericiooptions.IOStreams, _ []string) error {
 
-	fm := file.NewFileManager(o.RootDir, false)
+	fm := file.NewFileManager(o.RootDir, o.Force)
 	if err := generateProject(o.project, fm, false); err != nil {
 		return err
 	}

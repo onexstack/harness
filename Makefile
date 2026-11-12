@@ -121,6 +121,12 @@ verify.assets: ## Verify the encrypted template container is up to date.
 redteam: build.release ## Build a release binary and run the security regression checks.
 	@./scripts/redteam.sh
 
+.PHONY: test.garble
+test.garble: tools.verify.garble ## Render project templates under garble (offline, no quota).
+	@CGO_ENABLED=0 $(shell go env GOPATH)/bin/garble -seed random build \
+		-o $(OUTPUT_DIR)/garble-smoke ./hack/garble-smoke
+	@HARNESS_ASSET_KEYS= $(OUTPUT_DIR)/garble-smoke
+
 .PHONY: asset-keyd
 asset-keyd: build ## Run the local asset key service (KEYS=<file> TOKEN=<token>).
 	@$(OUTPUT_DIR)/platforms/$(GOOS)/$(GOARCH)/harness asset-keyd --keys "$(KEYS)" --token "$(TOKEN)"

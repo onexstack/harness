@@ -162,7 +162,8 @@ func splitFlatInput(input ToolInput) (flagMap map[string]any, posArgs []string) 
 // understood by cobra/pflag.
 //
 // Conversion rules:
-//   - bool true  → "--flag"       (false is omitted)
+//   - bool       → "--flag=true" / "--flag=false" (an explicit value, so a
+//     caller can turn off a flag whose CLI default is true)
 //   - scalar     → "--flag value"
 //   - []any      → "--flag a" "--flag b" (repeated, one per element)
 //   - map[string]any → "--flag key=value" (stringToString style)
@@ -199,15 +200,17 @@ func buildFlagArgs(flagMap map[string]any) []string {
 }
 
 // parseFlagArgValue converts a single flag value to CLI argument tokens.
-// A bool true yields ["--name"]; any other type yields ["--name", "value"].
-// A bool false or nil value yields an empty slice (flag is omitted).
+// A bool yields ["--name=true"] or ["--name=false"]; any other type yields
+// ["--name", "value"]. A nil value yields an empty slice (flag is omitted).
+//
+// Booleans always carry an explicit value. Omitting false would silently keep
+// the CLI default, which for flags such as --with-otel or --with-ws is true:
+// an MCP caller asking for false must be able to turn them off.
 func parseFlagArgValue(name string, value any) (retVal []string) {
 	if value != nil {
 		switch v := value.(type) {
 		case bool:
-			if v {
-				retVal = append(retVal, fmt.Sprintf("--%s", name))
-			}
+			retVal = append(retVal, fmt.Sprintf("--%s=%t", name, v))
 		default:
 			retVal = append(retVal, fmt.Sprintf("--%s", name), fmt.Sprintf("%v", value))
 		}

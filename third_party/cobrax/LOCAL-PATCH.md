@@ -20,9 +20,19 @@ build.multiarch` failed on `linux_arm64` and `windows_*` never got to build:
 ../../../../pkg/mod/github.com/feizaonet/cobrax@v0.0.1/redirect_unix.go:26:20: undefined: syscall.Dup2
 ```
 
-The only delta is that file: it now uses `golang.org/x/sys/unix` `Dup` /
-`Dup2` / `Close`, which shims `Dup2` onto `dup3` where the kernel lacks it.
-Behaviour on darwin and linux/amd64 is unchanged (`dup3` with `flags == 0` is
-`dup2`).
+That file now uses `golang.org/x/sys/unix` `Dup` / `Dup2` / `Close`, which
+shims `Dup2` onto `dup3` where the kernel lacks it. Behaviour on darwin and
+linux/amd64 is unchanged (`dup3` with `flags == 0` is `dup2`).
 
-Drop this fork once upstream ships a release with the same change.
+## Second patch: explicit `false` for boolean MCP arguments
+
+`execute.go`'s `parseFlagArgValue` used to emit nothing for a `false` boolean.
+That is wrong for every flag whose CLI default is `true` (`--with-otel`,
+`--with-ws`, `--with-healthz`, `--with-preloader`, ...): an MCP caller asking
+for `false` silently got the default instead, and there was no way to turn the
+feature off over MCP. It now always emits `--flag=true` / `--flag=false`.
+
+Reproduced with `harness mcp` + `tools/call create_webserver`:
+`{"with-ws": false}` still generated `internal/<name>/handler/websocket.go`.
+
+Drop this fork once upstream ships both changes.

@@ -3,6 +3,7 @@ package helper
 import (
 	"bytes"
 	"fmt"
+	"go/format"
 	"io"
 	"maps"
 	"os"
@@ -16,7 +17,6 @@ import (
 	"github.com/duke-git/lancet/v2/strutil"
 	"github.com/fatih/color"
 	"github.com/gobuffalo/flect"
-	"mvdan.cc/gofumpt/format"
 
 	"code.feizaonet.com/ai/harness/internal/harness/file"
 	"code.feizaonet.com/ai/harness/internal/harness/known"
@@ -380,8 +380,9 @@ func HasMemoryStorageType() func(interface{}) bool {
 		// 1. Get the reflect.Value of the passed-in object.
 		val := reflect.ValueOf(items)
 
-		// 2. Ensure the input is a slice.
-		if val.Kind() != reflect.Slice {
+		// 2. Ensure the input is a valid slice. text/template passes a zero
+		// reflect.Value when a field lookup fails, and Len on that panics.
+		if !val.IsValid() || val.Kind() != reflect.Slice {
 			return false
 		}
 
@@ -522,7 +523,7 @@ func RenderTemplate(fm *file.FileManager, pairs map[string]string, funcs templat
 		// Optional Go formatting
 		var out []byte
 		if isGoFile(dstPath) {
-			out, err = format.Source(buf.Bytes(), format.Options{})
+			out, err = format.Source(buf.Bytes())
 			if err != nil {
 				// Print the unformatted content to aid debugging
 				fmt.Print(color.RedString(buf.String()))

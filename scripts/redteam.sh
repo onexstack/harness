@@ -82,6 +82,15 @@ else
 	fail "release failed with a key: $(head -n 1 "$tmp/with-key.err")"
 fi
 
+# garble renames struct field names unless they are anchored for reflection
+# (see internal/harness/types.TemplateData). Run the real generator through a
+# garble-built binary, offline and without the create quota gate.
+if make test.garble >"$tmp/garble-smoke.out" 2>"$tmp/garble-smoke.err"; then
+	pass "garble-built binary renders project templates"
+else
+	fail "garble template rendering failed: $(tail -n 1 "$tmp/garble-smoke.err")"
+fi
+
 # The published CLI is built with `public`: it ships the development-key
 # container, so it must decrypt with no key configuration at all. `ide init`
 # reads the /ide templates and writes only into the working directory, so run it

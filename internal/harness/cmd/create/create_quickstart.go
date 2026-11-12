@@ -25,6 +25,7 @@ import (
 // QuickstartOptions holds flags and runtime context for the 'create quickstart' command.
 type QuickstartOptions struct {
 	ProjectRootDir string
+	Force          bool // --force (inherited from the create command)
 
 	// Shared project metadata flags (author, email, deployment-method, etc.)
 	metadata projectMetadataFlags
@@ -171,6 +172,8 @@ func NewCmdQuickstart(factory cmdutil.Factory, ioStreams genericiooptions.IOStre
 
 // Complete resolves working directory and builds project configuration.
 func (o *QuickstartOptions) Complete(factory cmdutil.Factory, cmd *cobra.Command, args []string) error {
+	o.Force, _ = cmd.Flags().GetBool("force")
+
 	// A positional argument overrides the default project name.
 	if len(args) == 1 {
 		o.ProjectName = strings.TrimPrefix(args[0], "./")
@@ -223,8 +226,13 @@ func (o *QuickstartOptions) Run(f cmdutil.Factory, ioStreams genericiooptions.IO
 
 	encodedString := base64.StdEncoding.EncodeToString([]byte(yamlString))
 
+	projectArgs := []string{o.ProjectName, "--config-base64", encodedString, "--show-tips=false"}
 	projectCmd := NewCmdProject(f, ioStreams)
-	projectCmd.SetArgs([]string{o.ProjectName, "--config-base64", encodedString, "--show-tips=false"})
+	if o.Force {
+		addLocalForceFlag(projectCmd)
+		projectArgs = append(projectArgs, "--force")
+	}
+	projectCmd.SetArgs(projectArgs)
 
 	// Execute the command.
 	if err := projectCmd.Execute(); err != nil {
@@ -236,8 +244,14 @@ func (o *QuickstartOptions) Run(f cmdutil.Factory, ioStreams genericiooptions.IO
 		"--kinds", strings.Join(o.Kinds, ","),
 		"--show-tips=false",
 	}
+	if o.Force {
+		commonArgs = append(commonArgs, "--force")
+	}
 	// Add the API interface.
 	apiCmd := NewCmdAPI(f, ioStreams)
+	if o.Force {
+		addLocalForceFlag(apiCmd)
+	}
 	apiCmd.SetArgs(commonArgs)
 	if err := apiCmd.Execute(); err != nil {
 		return fmt.Errorf("execute api command: %w", err)
@@ -245,6 +259,9 @@ func (o *QuickstartOptions) Run(f cmdutil.Factory, ioStreams genericiooptions.IO
 
 	// Add the asynchronous job.
 	jobCmd := NewCmdJob(f, ioStreams)
+	if o.Force {
+		addLocalForceFlag(jobCmd)
+	}
 	jobCmd.SetArgs(commonArgs)
 	if err := jobCmd.Execute(); err != nil {
 		return fmt.Errorf("execute job command: %w", err)
@@ -252,12 +269,18 @@ func (o *QuickstartOptions) Run(f cmdutil.Factory, ioStreams genericiooptions.IO
 
 	// Add the message queue.
 	mqCmd := NewCmdMQ(f, ioStreams)
+	if o.Force {
+		addLocalForceFlag(mqCmd)
+	}
 	mqCmd.SetArgs(commonArgs)
 	if err := mqCmd.Execute(); err != nil {
 		return fmt.Errorf("execute message queue command: %w", err)
 	}
 
 	cmdCmd := NewCmdCmd(f, ioStreams)
+	if o.Force {
+		addLocalForceFlag(cmdCmd)
+	}
 	cmdCmd.SetArgs(commonArgs)
 	if err := cmdCmd.Execute(); err != nil {
 		return fmt.Errorf("execute cmd command: %w", err)
@@ -270,6 +293,16 @@ func (o *QuickstartOptions) Run(f cmdutil.Factory, ioStreams genericiooptions.IO
 	}
 	projectOptions.PrintGettingStarted()
 	return nil
+}
+
+// addLocalForceFlag defines --force on a command that quickstart executes
+// standalone. Those commands inherit --force from the create parent only when
+// they run inside the command tree; executed directly their flag set does not
+// contain it, and passing "--force" fails with "unknown flag".
+func addLocalForceFlag(cmd *cobra.Command) {
+	if cmd.Flags().Lookup("force") == nil {
+		cmd.Flags().BoolP("force", "f", true, "Force overwriting of existing files")
+	}
 }
 
 // BuildProject constructs a project configuration from command-line options.
@@ -354,6 +387,24 @@ func (o *QuickstartOptions) applyQuickstartOptions(project *types.Project) *type
 		project.MQServers[i].WithOTel = o.WithOtel
 		project.MQServers[i].WithPreloader = o.WithPreloader
 		project.MQServers[i].Clients = o.Clients
+	}
+
+	// Modify the MCPServers configuration.
+	// Without this loop --app-prefix silently leaves the MCP server on the
+	// template's "mb-" prefix while every other component is renamed.
+	for i := range project.MCPServers {
+		binaryName := project.MCPServers[i].BinaryName
+		if o.AppPrefix != "" {
+			binaryName = o.AppPrefix + "-mcpserver"
+		}
+		if len(project.MCPServers) > 1 {
+			binaryName = fmt.Sprintf("%s%d", binaryName, i)
+		}
+		project.MCPServers[i].BinaryName = binaryName
+
+		project.MCPServers[i].WithOTel = o.WithOtel
+		project.MCPServers[i].WithPreloader = o.WithPreloader
+		project.MCPServers[i].Clients = o.Clients
 	}
 
 	// Modify the CLITools configuration.

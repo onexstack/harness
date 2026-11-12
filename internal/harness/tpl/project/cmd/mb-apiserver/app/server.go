@@ -4,12 +4,14 @@ package app
 import (
 	"context"
 	"fmt"
+	"os"
+	"os/signal"
+	"syscall"
 
 	"github.com/onexstack/onexstack/pkg/cli/cli"
 	"github.com/onexstack/onexstack/pkg/core"
 	"github.com/onexstack/onexstack/pkg/version"
 	"github.com/spf13/cobra"
-	genericapiserver "k8s.io/apiserver/pkg/server"
 
 	"{{.M.ModuleName}}/cmd/{{$D.BinaryName}}/app/options"
 )
@@ -62,7 +64,12 @@ func NewMCPServerCommand() *cobra.Command {
 		// RunE defines the function to execute when cmd.Execute() is called.
 		RunE: func(cmd *cobra.Command, args []string) error {
 			// Setup a context that listens for OS signals (e.g., Ctrl+C) for graceful shutdown.
-			ctx := genericapiserver.SetupSignalContext()
+			// signal.NotifyContext keeps the dependency set small: pulling in
+			// k8s.io/apiserver only for SetupSignalContext drags etcd 3.7 into the
+			// module graph, which is incompatible with the grpc pin that
+			// grpc-go-polaris v1.5.0 requires.
+			ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+			defer stop()
 
 			// Check if the --version flag was requested. If so, print version info and exit.
 			version.PrintAndExitIfRequested()

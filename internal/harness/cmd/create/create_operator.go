@@ -19,6 +19,7 @@ import (
 type OperatorOptions struct {
 	RootDir  string
 	ShowTips bool
+	Force    bool // --force (inherited from the create command)
 
 	// Service-specific flags (matching types.Operator YAML fields)
 	BinaryName string // --binary-name (REQUIRED)
@@ -138,7 +139,9 @@ func NewCmdOperator(f cmdutil.Factory, ioStreams genericiooptions.IOStreams) *co
 }
 
 // Complete resolves the root directory and constructs the Project object.
-func (o *OperatorOptions) Complete(f cmdutil.Factory, _ *cobra.Command, args []string) error {
+func (o *OperatorOptions) Complete(f cmdutil.Factory, cmd *cobra.Command, args []string) error {
+	o.Force, _ = cmd.Flags().GetBool("force")
+
 	rootDir, err := resolveRootDir(args)
 	if err != nil {
 		return err
@@ -193,7 +196,7 @@ func (o *OperatorOptions) Validate(_ *cobra.Command, _ []string) error {
 // Run generates project files and prints next steps.
 func (o *OperatorOptions) Run(f cmdutil.Factory, ioStreams genericiooptions.IOStreams, _ []string) error {
 
-	fm := file.NewFileManager(o.RootDir, false)
+	fm := file.NewFileManager(o.RootDir, o.Force)
 	if err := generateProject(o.project, fm, false); err != nil {
 		return err
 	}

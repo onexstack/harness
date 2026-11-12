@@ -1,7 +1,9 @@
 package create
 
 import (
+	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -41,14 +43,15 @@ var (
 	projectLongDesc = templates.LongDesc(`
 		Create a project from a YAML configuration file (onexstack.yaml).
 
-		⚠️  REQUIRES a onexstack.yaml configuration file. If you don't have one
-		ready, DO NOT use this command. Instead, use the single-service commands.
+		⚠️  Reads onexstack.yaml from the target directory when --config is
+		omitted, falling back to an existing PROJECT file. If you have neither,
+		DO NOT use this command. Instead, use the single-service commands.
 
 		USE create project WHEN:
 		- You have a prepared onexstack.yaml configuration file
 		- You need to generate multiple services at once
 		  (e.g., a web server + job server + MQ server in one project)
-		- You're working from an existing project definition file
+		- You're working from an existing project definition file (PROJECT)
 
 		DO NOT USE create project WHEN:
 		- You don't have a YAML config → use create webserver/mcpserver/etc.
@@ -63,7 +66,8 @@ var (
 	  # Generate a project using a config file
 	  harness create project ./my-project --config ./onexstack.yaml
 
-	  # Generate a project in the current directory with default config path
+	  # Generate a project in the current directory; uses ./onexstack.yaml,
+	  # or ./PROJECT when only that file exists
 	  harness create project .
 	`)
 )
@@ -80,7 +84,7 @@ func NewCmdProject(f cmdutil.Factory, ioStreams genericiooptions.IOStreams) *cob
 	cmd := &cobra.Command{
 		Use:                   "project [DIR]",
 		Aliases:               []string{"proj"},
-		Short:                 "Create a new project from a YAML config file (requires onexstack.yaml)",
+		Short:                 "Create a new project from a YAML config file (onexstack.yaml or PROJECT)",
 		Long:                  projectLongDesc,
 		Example:               projectExamples,
 		DisableFlagsInUseLine: true,
@@ -99,7 +103,8 @@ func NewCmdProject(f cmdutil.Factory, ioStreams genericiooptions.IOStreams) *cob
 		},
 	}
 
-	cmd.Flags().StringVarP(&o.Config, "config", "c", o.Config, "Path to project config file (default: ./onexstack.yaml under the chosen directory)")
+	cmd.Flags().StringVarP(&o.Config, "config", "c", o.Config,
+		"Path to project config file (default: onexstack.yaml in DIR, falling back to PROJECT)")
 
 	// Add hidden flags
 	cmd.Flags().StringVar(&o.ConfigBase64, "config-base64", "", "Base64 encoded project configuration (hidden flag)")
@@ -128,9 +133,14 @@ func (o *ProjectOptions) Complete(_ cmdutil.Factory, cmd *cobra.Command, args []
 		o.RootDir = abs
 	}
 
-	// Default config path if not provided (after RootDir is known)
-	if strings.TrimSpace(o.Config) == "" {
-		o.Config = filepath.Join(o.RootDir, known.ProjectFileName)
+	// Default config path if not provided (after RootDir is known).
+	// --config-base64 takes priority and needs no file.
+	if strings.TrimSpace(o.Config) == "" && o.ConfigBase64 == "" {
+		config, err := resolveDefaultProjectConfig(o.RootDir)
+		if err != nil {
+			return err
+		}
+		o.Config = config
 	}
 
 	var proj *types.Project
@@ -151,6 +161,50 @@ func (o *ProjectOptions) Complete(_ cmdutil.Factory, cmd *cobra.Command, args []
 	o.Project = buildCompleteProject(correctProjectConfig(proj), o.RootDir)
 
 	return nil
+}
+
+const defaultProjectConfigName = "onexstack.yaml"
+
+// resolveDefaultProjectConfig picks the file used when --config is omitted.
+// onexstack.yaml is the documented input; PROJECT is the state file written by
+// the single-service create commands and stays the fallback so `create project .`
+// keeps working on an existing project.
+func resolveDefaultProjectConfig(rootDir string) (string, error) {
+	yamlPath := filepath.Join(rootDir, defaultProjectConfigName)
+	ok, err := regularFileExists(yamlPath)
+	if err != nil {
+		return "", fmt.Errorf("inspect %s: %w", yamlPath, err)
+	}
+	if ok {
+		return yamlPath, nil
+	}
+
+	projectPath := filepath.Join(rootDir, known.ProjectFileName)
+	ok, err = regularFileExists(projectPath)
+	if err != nil {
+		return "", fmt.Errorf("inspect %s: %w", projectPath, err)
+	}
+	if ok {
+		return projectPath, nil
+	}
+
+	return "", fmt.Errorf(
+		"no project config found in %s: expected %s or %s (use --config to choose another file)",
+		rootDir, defaultProjectConfigName, known.ProjectFileName,
+	)
+}
+
+// regularFileExists reports whether path names an existing regular file. A
+// directory with a matching name is not a usable config file.
+func regularFileExists(path string) (bool, error) {
+	info, err := os.Stat(path)
+	if err == nil {
+		return !info.IsDir(), nil
+	}
+	if errors.Is(err, fs.ErrNotExist) {
+		return false, nil
+	}
+	return false, err
 }
 
 // Validate ensures options and loaded project are consistent.

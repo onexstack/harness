@@ -4,12 +4,11 @@ import (
 	"bytes"
 	"fmt"
 	"go/ast"
+	"go/format"
 	"go/parser"
 	"go/printer"
 	"go/token"
 	"os"
-
-	"mvdan.cc/gofumpt/format"
 )
 
 // FieldSpec describes a single model struct field to be added incrementally.
@@ -72,7 +71,7 @@ func (fm *FileManager) AddStructFields(filePath, structName string, fields []Fie
 		return nil
 	}
 
-	formatted, err := format.Source(buf.Bytes(), format.Options{})
+	formatted, err := format.Source(buf.Bytes())
 	if err != nil {
 		return err
 	}

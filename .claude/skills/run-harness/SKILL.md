@@ -73,8 +73,16 @@ whose `--help` fails; it does not execute anything.
 ```bash
 driver.sh e2e clitool   --binary-name e2e-cli
 driver.sh e2e webserver --binary-name e2e-apiserver --module-path github.com/e2e/ws
-driver.sh e2e quickstart demo --module-name github.com/e2e/demo
 driver.sh e2e mcpserver --binary-name e2e-mcp
+```
+
+`quickstart` does not fit `e2e`: its positional argument is a project *name*
+(`harness create quickstart [PROJECT_NAME]`), while `e2e` always passes the
+isolated directory. Drive it directly and verify separately:
+
+```bash
+( cd /tmp/harness-run/e2e && harness create quickstart qs-demo --module-name github.com/e2e/demo )
+driver.sh verify /tmp/harness-run/e2e/qs-demo
 ```
 
 The pipeline is `make protoc` → `go mod tidy` → `go generate ./...` (wire) →
@@ -128,7 +136,9 @@ Facts that make the difference between a shallow and a real test:
 - **`--workdir` decides the tool list.** Tools scoped to a project are registered
   from the cwd. From the repo root the server exposes **76 tools** (including
   `convention_db-patterns` and ~50 `convention_*` cards); from an empty
-  directory it exposes 29. The inventory assertion uses exactly this.
+  directory it exposes **75** — the convention catalog is embedded, so
+  `convention_db-patterns` (which reads `.harness/conventions/`) is the only
+  project-scoped tool. The inventory assertion uses exactly this.
 - **A broken asset key silently shrinks the list.** The server still starts, but
   the convention catalog collapses. `mcp-test` requires
   `convention_coding`, `convention_error-return`, `convention_architecture` —
@@ -180,6 +190,11 @@ start-up as out of scope for template testing.
   run `TPL_GENERATE=1 driver.sh build` (or
   `go generate ./internal/harness/tplgen/...`). A stale `assets.bin` produces
   broken or missing files, not a build error.
+- **Release builds use garble**: text/template resolves `{{.Web}}` by field name,
+  and garble renames struct fields unless they are anchored for reflection
+  (`internal/harness/types/types.go`, `templateDataReflectAnchor`). `make
+  test.garble` renders a full project through a garble-built binary, offline and
+  without quota; run it after changing template data types or render helpers.
 - **Templates can be textually valid and still fail**: the generated
   `wire_gen.go` stub and the missing `*.pb.go` are the two classics. Tier 1
   exists to catch that class.

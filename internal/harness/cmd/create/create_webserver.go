@@ -24,6 +24,7 @@ import (
 type WebServerOptions struct {
 	RootDir  string
 	ShowTips bool
+	Force    bool // --force (inherited from the create command)
 
 	// Service-specific flags (matching types.WebServer YAML fields)
 	BinaryName      string   // --binary-name (REQUIRED)
@@ -204,7 +205,9 @@ func NewCmdWebServer(f cmdutil.Factory, ioStreams genericiooptions.IOStreams) *c
 
 // Complete resolves the root directory, constructs the Project object, and
 // fills all derived metadata.
-func (o *WebServerOptions) Complete(f cmdutil.Factory, _ *cobra.Command, args []string) error {
+func (o *WebServerOptions) Complete(f cmdutil.Factory, cmd *cobra.Command, args []string) error {
+	o.Force, _ = cmd.Flags().GetBool("force")
+
 	// Resolve root directory
 	rootDir, err := resolveRootDir(args)
 	if err != nil {
@@ -295,7 +298,7 @@ func (o *WebServerOptions) Validate(_ *cobra.Command, _ []string) error {
 // Run generates project files and prints next steps.
 func (o *WebServerOptions) Run(f cmdutil.Factory, ioStreams genericiooptions.IOStreams, _ []string) error {
 
-	fm := file.NewFileManager(o.RootDir, false)
+	fm := file.NewFileManager(o.RootDir, o.Force)
 
 	if err := generateProject(o.project, fm, false); err != nil {
 		return err

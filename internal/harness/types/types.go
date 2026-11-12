@@ -3,6 +3,7 @@ package types
 import (
 	"fmt"
 	"path/filepath"
+	"reflect"
 	"strings"
 
 	"github.com/duke-git/lancet/v2/strutil"
@@ -261,6 +262,25 @@ type TemplateData struct {
 	CM   *ControllerManager
 	Op   *Operator
 }
+
+// templateDataReflectAnchor keeps text/template field lookups working in
+// garble-built release binaries.
+//
+// helper.RenderTemplate receives this type as its TemplateDataProvider
+// interface and passes it to text/template's Execute as an interface value.
+// garble follows *ssa.MakeInterface when propagating reflection use but not
+// *ssa.ChangeInterface, so the concrete type never reaches Execute in garble's
+// SSA and every field name would be obfuscated ("can't evaluate field Web").
+//
+// A direct reflect.TypeOf call is garble's supported anchor: it records the
+// named type and recursively every field reachable from it, which also covers
+// the embedded *Project graph (Metadata, ImageConfig, WebServer, JobServer,
+// MQServer, MCPServer, CLITool, DeclServer, ControllerManager, Operator) and
+// ProjectGen.
+//
+// Do not remove. Any new type handed to helper.RenderTemplate needs the same
+// anchor in its own package; hack/garble-smoke guards this path in CI.
+var _ = reflect.TypeOf(TemplateData{})
 
 func (td *TemplateData) AbsPath(relPath string) string {
 	return td.Project.Join(relPath)

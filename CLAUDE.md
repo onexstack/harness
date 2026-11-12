@@ -54,7 +54,7 @@
 - **onexstack 不得低于 `v1.0.5`**。
   v1.0.4 的 `pkg/options/nacos_options.go` 把 `nacos-sdk-go` v1 的 client 传给 kratos nacos registry，而当前 registry 已改用 `nacos-sdk-go/v2`，会报 `missing method BatchRegisterInstance`。v1.0.5 已按 v2 迁移（见该仓库 `fix(options): port the nacos registry to nacos-sdk-go/v2`）。
 - **`github.com/feizaonet/cobrax` 用 `third_party/cobrax` 覆盖**（`go.mod` 里的 `replace`）。
-  v0.0.1 的 `redirect_unix.go` 用了 `syscall.Dup2`，而 linux/arm64 没有这个符号，`make build.multiarch` 会在 `linux_arm64` 上失败。fork 只改这一个文件，改用 `golang.org/x/sys/unix`（内部把 Dup2 落到 dup3）。上游发版修复后删掉这条 `replace`，详见 `third_party/cobrax/LOCAL-PATCH.md`。
+  v0.0.1 的 `redirect_unix.go` 用了 `syscall.Dup2`，而 linux/arm64 没有这个符号，`make build.multiarch` 会在 `linux_arm64` 上失败；`execute.go` 还会丢弃布尔 `false`，导致 MCP 无法关闭默认开启的开关。fork 修这两处（前者改用 `golang.org/x/sys/unix`，后者显式传 `--flag=false`）。上游发版修复后删掉这条 `replace`，详见 `third_party/cobrax/LOCAL-PATCH.md`。
 
 ## 注意事项
 - 请用中文回答

@@ -22,9 +22,9 @@ import (
 {{- if .MCP }}
 // validTransports is the set of MCP transports accepted by --mcp-transport.
 var validTransports = map[string]bool{
-    mcpserver.TransportStdio:          true,
-    mcpserver.TransportSSE:            true,
-    mcpserver.TransportStreamableHTTP: true,
+    {{$D.Name}}.TransportStdio:          true,
+    {{$D.Name}}.TransportSSE:            true,
+    {{$D.Name}}.TransportStreamableHTTP: true,
 }
 {{- end }}
 
@@ -114,7 +114,7 @@ func NewServerOptions() *ServerOptions {
         RabbitMQOptions:      genericoptions.NewRabbitMQOptions(),
         {{- end}}
 		{{- else if .MCP }}
-        Transport:   mcpserver.TransportStdio,
+        Transport:   {{$D.Name}}.TransportStdio,
         Addr:        ":8081",
 		{{- end}}
 		{{- if eq $D.StorageType "mariadb"}}

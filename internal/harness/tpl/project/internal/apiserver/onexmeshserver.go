@@ -3,7 +3,7 @@ package {{.Web.Name}}
 import (
 	"context"
 
-	onexmeshapp "github.com/onexstack/onexmesh/pkg/app"
+	onexmeshserver "github.com/onexstack/onexmesh/pkg/server"
 	"github.com/onexstack/onexstack/pkg/server"
 	"google.golang.org/grpc"
 
@@ -12,7 +12,7 @@ import (
 
 // onexmeshServer defines a onexmesh gRPC server.
 type onexmeshServer struct {
-	srv *onexmeshapp.MeshServer
+	srv *onexmeshserver.MeshServer
 }
 
 // Ensure that *onexmeshServer implements the server.Server interface.
@@ -21,11 +21,10 @@ var _ server.Server = (*onexmeshServer)(nil)
 // NewOneXMeshServer creates and initializes a onexmesh gRPC server.
 func (c *ServerConfig) NewOneXMeshServer() (*onexmeshServer, error) {
 	return &onexmeshServer{
-		srv: onexmeshapp.NewMeshServer(c.MeshOptions,
-			func(s grpc.ServiceRegistrar) {
+		srv: onexmeshserver.NewMeshServer(c.MeshOptions,
+			onexmeshserver.WithGRPCRegister(func(s grpc.ServiceRegistrar) {
 				{{.M.APIAlias}}.Register{{.Web.GRPCServiceName}}Server(s, c.Handler)
-			},
-			nil,
+			}),
 		),
 	}, nil
 }

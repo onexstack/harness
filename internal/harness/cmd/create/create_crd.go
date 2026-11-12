@@ -160,7 +160,7 @@ func (o *CRDOptions) Run(f cmdutil.Factory, _ []string) error {
 	}
 
 	if o.ShowTips {
-		fmt.Printf("  generated CRD %s.%s/%s\n", o.Group, o.Project.M.ModuleName, o.Version)
+		fmt.Printf("  generated CRD %s/%s\n", ds.CRD.GroupName, o.Version)
 		// The zz_generated.*.go seeds are only written for a kind that has no
 		// generated file yet, and they cover that one kind only: the project
 		// keeps compiling after the first 'create crd' but not after the

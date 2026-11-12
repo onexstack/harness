@@ -10,7 +10,8 @@ import (
 	{{- end}}
 	{{- if eq .Web.WebFramework "onexmesh" }}
 	onexmeshoptions "github.com/onexstack/onexmesh/pkg/options"
-	{{- else}}
+	{{- end}}
+	{{- if or (ne .Web.WebFramework "onexmesh") (ne .Web.StorageType "memory") (and .Web.ServiceRegistry (ne .Web.ServiceRegistry "none")) .Web.Clients }}
 	genericoptions "github.com/onexstack/onexstack/pkg/options"
 	{{- end}}
 	"github.com/onexstack/onexstack/pkg/server"

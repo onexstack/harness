@@ -20,6 +20,7 @@ import (
 type MCPServerOptions struct {
 	RootDir  string
 	ShowTips bool
+	Force    bool // --force (inherited from the create command)
 
 	// Service-specific flags (matching types.MCPServer YAML fields)
 	BinaryName    string   // --binary-name (REQUIRED)
@@ -154,7 +155,9 @@ func NewCmdMCPServer(f cmdutil.Factory, ioStreams genericiooptions.IOStreams) *c
 
 // Complete resolves the root directory, constructs the Project object, and
 // fills all derived metadata.
-func (o *MCPServerOptions) Complete(f cmdutil.Factory, _ *cobra.Command, args []string) error {
+func (o *MCPServerOptions) Complete(f cmdutil.Factory, cmd *cobra.Command, args []string) error {
+	o.Force, _ = cmd.Flags().GetBool("force")
+
 	rootDir, err := resolveRootDir(args)
 	if err != nil {
 		return err
@@ -204,7 +207,7 @@ func (o *MCPServerOptions) Validate(_ *cobra.Command, _ []string) error {
 // Run generates project files and prints next steps.
 func (o *MCPServerOptions) Run(f cmdutil.Factory, ioStreams genericiooptions.IOStreams, _ []string) error {
 
-	fm := file.NewFileManager(o.RootDir, false)
+	fm := file.NewFileManager(o.RootDir, o.Force)
 	if err := generateProject(o.project, fm, false); err != nil {
 		return err
 	}

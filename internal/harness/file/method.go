@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"fmt"
 	"go/ast"
+	"go/format"
 	"go/parser"
 	"go/printer"
 	"go/token"
@@ -11,8 +12,6 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
-
-	"mvdan.cc/gofumpt/format"
 
 	"code.feizaonet.com/ai/harness/internal/harness/known"
 	"code.feizaonet.com/ai/harness/internal/harness/types"
@@ -121,7 +120,7 @@ func (fm *FileManager) AddNewMethod(layer string, filePath string, rf RESTFactor
 		return nil
 	}
 
-	formatted, err := format.Source(buf.Bytes(), format.Options{})
+	formatted, err := format.Source(buf.Bytes())
 	if err != nil {
 		return err
 	}
@@ -406,7 +405,7 @@ func (fm *FileManager) AddImportToFile(filePath string, aliasName, importPath st
 		return err
 	}
 
-	formatted, err := format.Source(buf.Bytes(), format.Options{})
+	formatted, err := format.Source(buf.Bytes())
 	if err != nil {
 		return err
 	}
