@@ -31,7 +31,7 @@ func addClusterRoleAggregationController(ctx context.Context, _ ctrl.Manager, cc
 	clusterRoleInformer := cctx.InformerFactory.Rbac().V1().ClusterRoles()
 	clusterRolesClient := cctx.ClientBuilder.ClientOrDie("clusterrole-aggregator").RbacV1()
 
-	controller := clusterroleaggregation.NewClusterRoleAggregation(clusterRoleInformer, clusterRolesClient)
+	controller := clusterroleaggregation.NewClusterRoleAggregation(ctx, clusterRoleInformer, clusterRolesClient)
 	go controller.Run(ctx, 5)
 
 	return true, nil

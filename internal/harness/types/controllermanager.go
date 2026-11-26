@@ -46,7 +46,7 @@ func (c *ControllerManager) Complete(proj *Project) *ControllerManager {
 		if cg.Version == "" {
 			cg.Version = c.APIVersion
 		}
-		c.Controllers[i] = prepareControllerMetadata(c.GroupName(cg.Group), cg.Group, cg.Version, cg.Kind)
+		c.Controllers[i] = prepareControllerMetadata(c.GroupName(cg.Group), cg.Group, cg.Version, cg.Kind, cg.ClusterScoped, cg.StatusConditions)
 	}
 
 	return c
@@ -71,8 +71,8 @@ func (c *ControllerManager) ConfigGroupName() string {
 
 // PrepareControllerMetadata builds per-controller metadata for a single kind under
 // the given group/version and stores it on c.Controller for template rendering.
-func (c *ControllerManager) PrepareControllerMetadata(group, version, kind string) {
-	c.Controller = prepareControllerMetadata(c.GroupName(group), group, version, kind)
+func (c *ControllerManager) PrepareControllerMetadata(group, version, kind string, clusterScoped, statusConditions bool) {
+	c.Controller = prepareControllerMetadata(c.GroupName(group), group, version, kind, clusterScoped, statusConditions)
 }
 
 // GetClients returns the client kinds configured for this component.
@@ -139,6 +139,10 @@ func (c *ControllerManager) Pairs() map[string]string {
 	add(filepath.Join(c.CmdDir(), "app", "options", "options.go"), tpl+"/cmd/app/options/options.go")
 	add(filepath.Join(c.CmdDir(), "app", "options", "configfile.go"), tpl+"/cmd/app/options/configfile.go")
 	add(filepath.Join(c.CmdDir(), "app", "config", "config.go"), tpl+"/cmd/app/config/config.go")
+
+	// Shared controller helpers. The reconciler template imports this package,
+	// so every project with a generated controller needs it.
+	add(filepath.Join("internal/controller/support/status.go"), "/project/controller/support/status.go")
 
 	// The remaining files mirror the template tree 1:1.
 	for _, rel := range controllerManagerStaticFiles {

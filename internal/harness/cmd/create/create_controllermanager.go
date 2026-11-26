@@ -170,7 +170,10 @@ func (o *ControllerManagerOptions) Validate(_ *cobra.Command, _ []string) error 
 func (o *ControllerManagerOptions) Run(f cmdutil.Factory, ioStreams genericiooptions.IOStreams, _ []string) error {
 
 	fm := file.NewFileManager(o.RootDir, o.Force)
-	if err := generateProject(o.project, fm, o.Force); err != nil {
+	// Always merge the existing PROJECT: --force only controls whether files on
+	// disk are overwritten, never whether the other components registered in
+	// this project are dropped. This matches create declserver/create operator.
+	if err := generateProject(o.project, fm, false); err != nil {
 		return err
 	}
 

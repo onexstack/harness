@@ -17,12 +17,17 @@ import (
 
 // CRDOptions holds flags and runtime state for the 'create crd' command.
 type CRDOptions struct {
-	RootDir    string
-	Group      string // --group (REQUIRED), e.g. "apps"
-	Kind       string // --kind (REQUIRED), e.g. "miner"
-	Version    string // --version, defaults to the declserver's apiVersion
-	BinaryName string // -b/--binary-name, target declserver
-	Force      bool
+	RootDir       string
+	Group         string // --group (REQUIRED), e.g. "apps"
+	Kind          string // --kind (REQUIRED), e.g. "miner"
+	Version       string // --version, defaults to the declserver's apiVersion
+	BinaryName    string // -b/--binary-name, target declserver
+	ClusterScoped bool   // --cluster-scoped, serve the resource outside a namespace
+	// Deprecated / DeprecationWarning attach an HTTP Warning header to the
+	// resource's requests.
+	Deprecated         bool
+	DeprecationWarning string
+	Force              bool
 
 	ShowTips bool
 
@@ -77,6 +82,12 @@ func NewCmdCRD(f cmdutil.Factory, ioStreams genericiooptions.IOStreams) *cobra.C
 	cmd.Flags().StringVar(&o.Kind, "kind", o.Kind, "REQUIRED. Resource kind in snake_case (e.g., miner).")
 	cmd.Flags().StringVar(&o.Version, "version", o.Version, "API version (default: the declserver apiVersion).")
 	cmd.Flags().StringVarP(&o.BinaryName, "binary-name", "b", o.BinaryName, "Target declserver binary name (e.g., demo-apiserver).")
+	cmd.Flags().BoolVar(&o.ClusterScoped, "cluster-scoped", o.ClusterScoped,
+		"Serve the resource outside a namespace (/apis/<group>/<version>/<plural>), like Node or ClusterRole.")
+	cmd.Flags().BoolVar(&o.Deprecated, "deprecated", o.Deprecated,
+		"Mark the resource as deprecated; the server returns a Warning header for its requests.")
+	cmd.Flags().StringVar(&o.DeprecationWarning, "deprecation-warning", o.DeprecationWarning,
+		"Message carried in the Warning header for a deprecated resource.")
 
 	_ = cmd.MarkFlagRequired("group")
 	_ = cmd.MarkFlagRequired("kind")
@@ -135,6 +146,9 @@ func (o *CRDOptions) Validate(_ *cobra.Command, _ []string) error {
 	if o.Project.FindDeclServer(o.BinaryName) == nil {
 		return fmt.Errorf("declserver %q not found in project; use --binary-name", o.BinaryName)
 	}
+	if o.DeprecationWarning != "" && !o.Deprecated {
+		return fmt.Errorf("--deprecation-warning requires --deprecated")
+	}
 	return nil
 }
 
@@ -143,15 +157,28 @@ func (o *CRDOptions) Run(f cmdutil.Factory, _ []string) error {
 
 	fm := file.NewFileManager(o.RootDir, o.Force)
 	ds := o.Project.FindDeclServer(o.BinaryName).Complete(o.Project)
-	ds.PrepareCRDMetadata(o.Group, o.Version, o.Kind)
+	ds.PrepareCRDMetadata(o.Group, o.Version, o.Kind, o.ClusterScoped)
+	ds.CRD.Deprecated = o.Deprecated
+	ds.CRD.DeprecationWarning = o.DeprecationWarning
+
+	// Changing the scope of an existing kind moves its etcd keys, which hides
+	// every object that was already stored. Refuse instead of silently
+	// re-rendering a different API surface.
+	if existing := ds.FindResource(ds.CRD.Group, ds.CRD.Version, ds.CRD.PluralLower); existing != nil && existing.ClusterScoped != o.ClusterScoped {
+		return fmt.Errorf("resource %q in group %q already exists with clusterScoped=%t; its scope is immutable",
+			ds.CRD.PluralLower, ds.CRD.Group, existing.ClusterScoped)
+	}
+
+	// Register this resource before rendering: the group-level seed files
+	// (zz_generated.deepcopy.go and friends) are rendered from the full
+	// resource list, so a render that runs before the upsert would only know
+	// about the kinds scaffolded earlier.
+	ds.UpsertResource(ds.CRD)
 
 	if err := o.GenerateFiles(fm, ds); err != nil {
 		return err
 	}
 
-	// Register this resource into the declserver wiring and re-render the
-	// cmd/<binary> assembly files so the group is auto-registered.
-	ds.Resources = append(ds.Resources, ds.CRD)
 	if err := o.Project.Save(o.Project.Join("PROJECT")); err != nil {
 		return err
 	}
@@ -223,6 +250,9 @@ func crdDeclServerFilePairs(c *types.CRDGen) map[string]string {
 // "create crd" (one resource) and "create project" (all resources in the YAML).
 func renderCRDResource(fm *file.FileManager, proj *types.Project, ds *types.DeclServer, c *types.CRDGen) error {
 	ds.CRD = c
+	// Scheme-level files must list every kind of the group, including kinds
+	// declared by other components (e.g. an operator sharing the same group).
+	ds.SchemeResources = proj.AllCRDResources()
 	return helper.RenderTemplate(fm, crdFilePairs(c), helper.GetTemplateFuncMap(), &types.TemplateData{Project: proj, Decl: ds})
 }
 
@@ -230,6 +260,7 @@ func renderCRDResource(fm *file.FileManager, proj *types.Project, ds *types.Decl
 // list so that all generated API groups are auto-registered.
 func (o *CRDOptions) RerenderWiring(ds *types.DeclServer) error {
 	fmForce := file.NewFileManager(o.RootDir, true)
+	ds.SchemeResources = o.Project.AllCRDResources()
 	pairs := map[string]string{
 		filepath.Join("cmd", ds.BinaryName, "apiserver.go"):             "/project/declserver/cmd/apiserver.go",
 		filepath.Join("cmd", ds.BinaryName, "import_known_versions.go"): "/project/declserver/cmd/import_known_versions.go",
@@ -239,9 +270,17 @@ func (o *CRDOptions) RerenderWiring(ds *types.DeclServer) error {
 		// every resource except the first one in that group.
 		filepath.Join("pkg/apis", ds.CRD.Group, ds.CRD.Version, "register.go"): "/project/declserver-crd/register.go",
 		filepath.Join("pkg/apis", ds.CRD.Group, "register.go"):                 "/project/declserver-crd/internal_register.go",
+		// The deepcopy/conversion seeds cover every kind of the group. They are
+		// re-rendered on each append so the project keeps building without
+		// running `make gen-k8s` first; the generators overwrite them later.
+		filepath.Join("pkg/apis", ds.CRD.Group, ds.CRD.Version, "zz_generated.deepcopy.go"):   "/project/declserver-crd/deepcopy.go",
+		filepath.Join("pkg/apis", ds.CRD.Group, ds.CRD.Version, "zz_generated.conversion.go"): "/project/declserver-crd/conversion.go",
+		filepath.Join("pkg/apis", ds.CRD.Group, "zz_generated.deepcopy.go"):                   "/project/declserver-crd/internal_deepcopy.go",
 		// The REST storage provider serves every resource of the group, so it
 		// has the same "must be re-rendered" rule as register.go.
 		filepath.Join("internal/apiserver/registry", ds.CRD.Group, "rest", "storage_"+ds.CRD.Group+".go"): "/project/declserver-crd/provider.go",
+		// The deprecation rule table is derived from the full resource list.
+		filepath.Join("cmd", ds.BinaryName, "app", "deprecation_rules.go"): "/project/declserver/cmd/app/deprecation_rules.go",
 	}
 	return helper.RenderTemplate(fmForce, pairs, helper.GetTemplateFuncMap(), &types.TemplateData{Project: o.Project, Decl: ds})
 }

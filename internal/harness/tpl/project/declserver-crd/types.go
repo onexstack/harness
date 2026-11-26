@@ -12,6 +12,9 @@ import (
 )
 
 // +genclient
+{{- if $C.ClusterScoped }}
+// +genclient:nonNamespaced
+{{- end }}
 // +k8s:deepcopy-gen:interfaces=k8s.io/apimachinery/pkg/runtime.Object
 
 // {{$C.SingularName}} is the Schema for the {{$C.PluralLower}} API.
@@ -44,6 +47,12 @@ type {{$C.SingularName}}Status struct {
 	// ObservedGeneration is the latest generation observed by the controller.
 	// +optional
 	ObservedGeneration int64 `json:"observedGeneration,omitempty"`
+
+	// Conditions describe the current state of the {{$C.SingularLower}}.
+	// +optional
+	// +listType=map
+	// +listMapKey=type
+	Conditions []metav1.Condition `json:"conditions,omitempty"`
 }
 
 // +k8s:deepcopy-gen:interfaces=k8s.io/apimachinery/pkg/runtime.Object

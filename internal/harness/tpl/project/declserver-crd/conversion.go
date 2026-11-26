@@ -8,6 +8,7 @@
 package {{$C.Version}}
 
 import (
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	conversion "k8s.io/apimachinery/pkg/conversion"
 	runtime "k8s.io/apimachinery/pkg/runtime"
 
@@ -49,6 +50,12 @@ func Convert_{{$C.Version}}_{{$C.SingularName}}_To_{{$C.Group}}_{{$C.SingularNam
 	out.Spec.Replicas = in.Spec.Replicas
 	out.Spec.Image = in.Spec.Image
 	out.Status.ObservedGeneration = in.Status.ObservedGeneration
+	if in.Status.Conditions != nil {
+		out.Status.Conditions = make([]metav1.Condition, len(in.Status.Conditions))
+		for i := range in.Status.Conditions {
+			in.Status.Conditions[i].DeepCopyInto(&out.Status.Conditions[i])
+		}
+	}
 	return nil
 }
 
@@ -58,6 +65,12 @@ func Convert_{{$C.Group}}_{{$C.SingularName}}_To_{{$C.Version}}_{{$C.SingularNam
 	out.Spec.Replicas = in.Spec.Replicas
 	out.Spec.Image = in.Spec.Image
 	out.Status.ObservedGeneration = in.Status.ObservedGeneration
+	if in.Status.Conditions != nil {
+		out.Status.Conditions = make([]metav1.Condition, len(in.Status.Conditions))
+		for i := range in.Status.Conditions {
+			in.Status.Conditions[i].DeepCopyInto(&out.Status.Conditions[i])
+		}
+	}
 	return nil
 }
 

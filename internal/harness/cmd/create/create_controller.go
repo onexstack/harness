@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/onexstack/onexstack/pkg/cli/templates"
 	"github.com/spf13/cobra"
@@ -17,12 +18,15 @@ import (
 
 // ControllerOptions holds flags and runtime state for the 'create controller' command.
 type ControllerOptions struct {
-	RootDir    string
-	Group      string // --group (REQUIRED), e.g. "apps"
-	Kind       string // --kind (REQUIRED), e.g. "miner"
-	Version    string // --version, defaults to the controller-manager's apiVersion
-	BinaryName string // -b/--binary-name, target controller-manager
-	Force      bool
+	RootDir       string
+	Group         string // --group (REQUIRED), e.g. "apps"
+	Kind          string // --kind (REQUIRED), e.g. "miner"
+	Version       string // --version, defaults to the controller-manager's apiVersion
+	BinaryName    string // -b/--binary-name, target controller-manager
+	ClusterScoped bool   // --cluster-scoped, the watched resource is cluster-scoped
+	Force         bool
+
+	clusterScopedSet bool
 
 	ShowTips bool
 
@@ -81,6 +85,8 @@ func NewCmdController(f cmdutil.Factory, ioStreams genericiooptions.IOStreams) *
 	cmd.Flags().StringVar(&o.Kind, "kind", o.Kind, "REQUIRED. Resource kind in snake_case (e.g., miner).")
 	cmd.Flags().StringVar(&o.Version, "version", o.Version, "API version (default: the controller-manager apiVersion).")
 	cmd.Flags().StringVarP(&o.BinaryName, "binary-name", "b", o.BinaryName, "Target controller-manager binary name (e.g., demo-controller-manager).")
+	cmd.Flags().BoolVar(&o.ClusterScoped, "cluster-scoped", o.ClusterScoped,
+		"The watched resource is cluster-scoped. When the CRD is already registered, its scope wins and a conflict is an error.")
 
 	_ = cmd.MarkFlagRequired("group")
 	_ = cmd.MarkFlagRequired("kind")
@@ -95,6 +101,7 @@ func NewCmdController(f cmdutil.Factory, ioStreams genericiooptions.IOStreams) *
 // Complete loads project metadata and resolves the target controller-manager.
 func (o *ControllerOptions) Complete(f cmdutil.Factory, cmd *cobra.Command, _ []string) error {
 	o.Force, _ = cmd.Flags().GetBool("force")
+	o.clusterScopedSet = cmd.Flags().Changed("cluster-scoped")
 
 	if o.RootDir == "" {
 		wd, err := os.Getwd()
@@ -154,11 +161,46 @@ func (o *ControllerOptions) Validate(_ *cobra.Command, _ []string) error {
 }
 
 // Run generates the controller and wires it into the controller-manager.
+// resolveWatchTarget decides the watched resource's scope and whether its
+// status type carries []metav1.Condition.
+//
+// The registered CRD is authoritative: its scope cannot be changed after the
+// fact, and the controller must not write a Conditions field the type does not
+// have (types scaffolded by an older harness do not).
+func (o *ControllerOptions) resolveWatchTarget() (clusterScoped, statusConditions bool, err error) {
+	clusterScoped = o.ClusterScoped
+	statusConditions = true
+
+	if ds := o.Project.FirstDeclServer(); ds != nil {
+		ds.Complete(o.Project)
+		if r := ds.FindResourceByKind(o.Group, o.Version, o.Kind); r != nil {
+			if o.clusterScopedSet && r.ClusterScoped != o.ClusterScoped {
+				return false, false, fmt.Errorf(
+					"resource %s/%s/%s is already registered with clusterScoped=%t; its scope is immutable",
+					r.Group, r.Version, r.PluralLower, r.ClusterScoped)
+			}
+			clusterScoped = r.ClusterScoped
+		}
+	}
+
+	typeFile := filepath.Join("pkg/apis", o.Group, o.Version, types.KindNaming(o.Kind).SingularLower+"_types.go")
+	if data, readErr := os.ReadFile(o.Project.Join(typeFile)); readErr == nil {
+		statusConditions = strings.Contains(string(data), "Conditions []metav1.Condition")
+	}
+
+	return clusterScoped, statusConditions, nil
+}
+
 func (o *ControllerOptions) Run(f cmdutil.Factory, _ []string) error {
 
 	fm := file.NewFileManager(o.RootDir, o.Force)
 	cm := o.Project.FindControllerManager(o.BinaryName).Complete(o.Project)
-	cm.PrepareControllerMetadata(o.Group, o.Version, o.Kind)
+
+	clusterScoped, statusConditions, err := o.resolveWatchTarget()
+	if err != nil {
+		return err
+	}
+	cm.PrepareControllerMetadata(o.Group, o.Version, o.Kind, clusterScoped, statusConditions)
 
 	// Auto-generate the watched CRD type if it does not exist yet.
 	if err := o.ensureCRD(fm, cm); err != nil {
@@ -212,14 +254,17 @@ func (o *ControllerOptions) ensureCRD(fm *file.FileManager, cm *types.Controller
 		return fmt.Errorf("watched CRD type %q is missing and no declserver found to generate it; run `harness create declserver` first", typeFile)
 	}
 	ds = ds.Complete(o.Project)
-	ds.PrepareCRDMetadata(c.Group, c.Version, o.Kind)
+	ds.PrepareCRDMetadata(c.Group, c.Version, o.Kind, c.ClusterScoped)
 
 	co := &CRDOptions{Project: o.Project, Force: o.Force}
+
+	// The group-level seed files are rendered from the full resource list, so
+	// register the kind first.
+	ds.UpsertResource(ds.CRD)
 	if err := co.GenerateFiles(fm, ds); err != nil {
 		return err
 	}
 
-	ds.Resources = append(ds.Resources, ds.CRD)
 	if err := o.Project.Save(o.Project.Join("PROJECT")); err != nil {
 		return err
 	}
@@ -254,6 +299,9 @@ func (o *ControllerOptions) RerenderWiring(cm *types.ControllerManager) error {
 	pairs := map[string]string{
 		filepath.Join(cm.CmdDir(), "app", "controllers.go"): "/project/controllermanager/cmd/app/controllers.go",
 		filepath.Join(cm.CmdDir(), "app", "scheme.go"):      "/project/controllermanager/cmd/app/scheme.go",
+		// The reconciler imports this package; projects scaffolded before it
+		// existed must get it when their next controller is added.
+		filepath.Join("internal/controller/support/status.go"): "/project/controller/support/status.go",
 	}
 	return helper.RenderTemplate(fmForce, pairs, helper.GetTemplateFuncMap(), &types.TemplateData{Project: o.Project, CM: cm})
 }

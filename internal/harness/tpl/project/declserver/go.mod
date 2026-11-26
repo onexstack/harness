@@ -45,7 +45,7 @@ require (
 {{- if or (hasRESTSDK .WebServers) (hasOneXMesh .WebServers) }}
 	github.com/onexstack/onexmesh v0.0.5
 {{- end }}
-	github.com/onexstack/onexstack v1.0.0
+	github.com/onexstack/onexstack v1.0.8
 	github.com/onsi/ginkgo/v2 v2.32.0
 	github.com/onsi/gomega v1.42.1
 	github.com/prometheus/client_golang v1.24.0
@@ -71,26 +71,26 @@ require (
 	gopkg.in/evanphx/json-patch.v4 v4.13.0
 	gorm.io/gen v0.3.26
 	gorm.io/gorm v1.30.1
-	k8s.io/api v0.37.0
-	k8s.io/apiextensions-apiserver v0.37.0
-	k8s.io/apimachinery v0.37.0
-	k8s.io/apiserver v0.37.0
-	k8s.io/cli-runtime v0.37.0
-	k8s.io/client-go v0.37.0
-	k8s.io/code-generator v0.37.0
-	k8s.io/component-base v0.37.0
-	k8s.io/controller-manager v0.37.0
+	k8s.io/api v0.38.0-alpha.2
+	k8s.io/apiextensions-apiserver v0.38.0-alpha.2
+	k8s.io/apimachinery v0.38.0-alpha.2
+	k8s.io/apiserver v0.38.0-alpha.2
+	k8s.io/cli-runtime v0.38.0-alpha.2
+	k8s.io/client-go v0.38.0-alpha.2
+	k8s.io/code-generator v0.38.0-alpha.2
+	k8s.io/component-base v0.38.0-alpha.2
+	k8s.io/controller-manager v0.38.0-alpha.2
 	k8s.io/klog/v2 v2.140.0
 	k8s.io/kube-aggregator v0.0.0
-	k8s.io/kube-openapi v0.0.0-20260721132016-d427ff9ee9ad
+	k8s.io/kube-openapi v0.0.0-20261014044854-ca3452a79603
 	k8s.io/kubectl v0.0.0
 	k8s.io/kubernetes v0.0.0-00010101000000-000000000000
-	k8s.io/utils v0.0.0-20260626114624-be93311217bd
+	k8s.io/utils v0.0.0-20260707023825-cf1189d6abe3
 	sigs.k8s.io/cluster-api v1.14.0
 	sigs.k8s.io/cluster-api/api v1.14.0
-	sigs.k8s.io/controller-runtime v0.24.1
+	sigs.k8s.io/controller-runtime v0.25.2
 	sigs.k8s.io/randfill v1.0.0
-	sigs.k8s.io/structured-merge-diff/v6 v6.4.2
+	sigs.k8s.io/structured-merge-diff/v7 v7.0.0
 )
 
 require (
@@ -268,15 +268,15 @@ require (
 	gorm.io/driver/sqlserver v1.5.3 // indirect
 	gorm.io/hints v1.1.0 // indirect
 	gorm.io/plugin/dbresolver v1.6.2 // indirect
-	k8s.io/cloud-provider v0.37.0 // indirect
-	k8s.io/component-helpers v0.37.0 // indirect
+	k8s.io/cloud-provider v0.38.0-alpha.2 // indirect
+	k8s.io/component-helpers v0.38.0-alpha.2 // indirect
 	k8s.io/endpointslice v0.0.0 // indirect
 	k8s.io/gengo/v2 v2.0.0-20260408192533-25e2208e0dc3 // indirect
-	k8s.io/kms v0.37.0 // indirect
+	k8s.io/kms v0.38.0-alpha.2 // indirect
 	k8s.io/kube-controller-manager v0.0.0 // indirect
 	k8s.io/kubelet v0.0.0 // indirect
-	k8s.io/metrics v0.37.0 // indirect
-	k8s.io/streaming v0.37.0 // indirect
+	k8s.io/metrics v0.38.0-alpha.2 // indirect
+	k8s.io/streaming v0.38.0-alpha.2 // indirect
 	modernc.org/libc v1.22.2 // indirect
 	modernc.org/mathutil v1.5.0 // indirect
 	modernc.org/memory v1.5.0 // indirect
@@ -362,36 +362,39 @@ require (
 // version, which breaks them. Let MVS pick the per-framework versions (as the
 // single-service go.mod does).
 replace (
-	k8s.io/api => k8s.io/api v0.37.0
-	k8s.io/apiextensions-apiserver => k8s.io/apiextensions-apiserver v0.37.0
-	// k8s.io/apimachinery => k8s.io/apimachinery v0.37.0
-	// k8s.io/apiserver => k8s.io/apiserver v0.37.0
-	k8s.io/cli-runtime => k8s.io/cli-runtime v0.37.0
-	k8s.io/client-go => k8s.io/client-go v0.37.0
-	k8s.io/cloud-provider => k8s.io/cloud-provider v0.37.0
-	k8s.io/cluster-bootstrap => k8s.io/cluster-bootstrap v0.37.0
-	k8s.io/code-generator => k8s.io/code-generator v0.37.0
-	k8s.io/component-base => k8s.io/component-base v0.37.0
-	k8s.io/component-helpers => k8s.io/component-helpers v0.37.0
-	k8s.io/controller-manager => k8s.io/controller-manager v0.37.0
-	k8s.io/cri-api => k8s.io/cri-api v0.37.0
-	k8s.io/csi-translation-lib => k8s.io/csi-translation-lib v0.37.0
-	k8s.io/dynamic-resource-allocation => k8s.io/dynamic-resource-allocation v0.37.0
-	k8s.io/endpointslice => k8s.io/endpointslice v0.37.0
-	k8s.io/kms => k8s.io/kms v0.37.0
-	k8s.io/kube-aggregator => k8s.io/kube-aggregator v0.37.0
-	k8s.io/kube-controller-manager => k8s.io/kube-controller-manager v0.37.0
-	k8s.io/kube-proxy => k8s.io/kube-proxy v0.37.0
-	k8s.io/kube-scheduler => k8s.io/kube-scheduler v0.37.0
-	k8s.io/kubectl => k8s.io/kubectl v0.37.0
-	k8s.io/kubelet => k8s.io/kubelet v0.37.0
+	k8s.io/api => k8s.io/api v0.38.0-alpha.2
+	k8s.io/apiextensions-apiserver => k8s.io/apiextensions-apiserver v0.38.0-alpha.2
+	// k8s.io/apimachinery => k8s.io/apimachinery v0.38.0-alpha.2
+	// k8s.io/apiserver => k8s.io/apiserver v0.38.0-alpha.2
+	k8s.io/cli-runtime => k8s.io/cli-runtime v0.38.0-alpha.2
+	k8s.io/client-go => k8s.io/client-go v0.38.0-alpha.2
+	k8s.io/cloud-provider => k8s.io/cloud-provider v0.38.0-alpha.2
+	k8s.io/cluster-bootstrap => k8s.io/cluster-bootstrap v0.38.0-alpha.2
+	k8s.io/code-generator => k8s.io/code-generator v0.38.0-alpha.2
+	k8s.io/component-base => k8s.io/component-base v0.38.0-alpha.2
+	k8s.io/component-helpers => k8s.io/component-helpers v0.38.0-alpha.2
+	k8s.io/controller-manager => k8s.io/controller-manager v0.38.0-alpha.2
+	k8s.io/cri-api => k8s.io/cri-api v0.38.0-alpha.2
+	k8s.io/cri-client => k8s.io/cri-client v0.38.0-alpha.2
+	k8s.io/cri-streaming => k8s.io/cri-streaming v0.38.0-alpha.2
+	k8s.io/externaljwt => k8s.io/externaljwt v0.38.0-alpha.2
+	k8s.io/csi-translation-lib => k8s.io/csi-translation-lib v0.38.0-alpha.2
+	k8s.io/dynamic-resource-allocation => k8s.io/dynamic-resource-allocation v0.38.0-alpha.2
+	k8s.io/endpointslice => k8s.io/endpointslice v0.38.0-alpha.2
+	k8s.io/kms => k8s.io/kms v0.38.0-alpha.2
+	k8s.io/kube-aggregator => k8s.io/kube-aggregator v0.38.0-alpha.2
+	k8s.io/kube-controller-manager => k8s.io/kube-controller-manager v0.38.0-alpha.2
+	k8s.io/kube-proxy => k8s.io/kube-proxy v0.38.0-alpha.2
+	k8s.io/kube-scheduler => k8s.io/kube-scheduler v0.38.0-alpha.2
+	k8s.io/kubectl => k8s.io/kubectl v0.38.0-alpha.2
+	k8s.io/kubelet => k8s.io/kubelet v0.38.0-alpha.2
 	// k8s.io/kubernetes 经常会被自动变更为v1.15.0-alpha.0，这里使用replace解决掉
-	k8s.io/kubernetes => k8s.io/kubernetes v1.37.0
-	k8s.io/legacy-cloud-providers => k8s.io/legacy-cloud-providers v0.37.0
-	k8s.io/metrics => k8s.io/metrics v0.37.0
-	k8s.io/mount-utils => k8s.io/mount-utils v0.37.0
-	k8s.io/pod-security-admission => k8s.io/pod-security-admission v0.37.0
-	k8s.io/sample-apiserver => k8s.io/sample-apiserver v0.37.0
+	k8s.io/kubernetes => k8s.io/kubernetes v1.38.0-alpha.2
+	k8s.io/legacy-cloud-providers => k8s.io/legacy-cloud-providers v0.38.0-alpha.2
+	k8s.io/metrics => k8s.io/metrics v0.38.0-alpha.2
+	k8s.io/mount-utils => k8s.io/mount-utils v0.38.0-alpha.2
+	k8s.io/pod-security-admission => k8s.io/pod-security-admission v0.38.0-alpha.2
+	k8s.io/sample-apiserver => k8s.io/sample-apiserver v0.38.0-alpha.2
 	sigs.k8s.io/cluster-api => sigs.k8s.io/cluster-api v1.14.0
 	sigs.k8s.io/cluster-api/api => sigs.k8s.io/cluster-api/api v1.14.0
 )
@@ -401,9 +404,12 @@ replace (
 replace github.com/olekukonko/tablewriter => github.com/olekukonko/tablewriter v0.0.5
 
 // grpc 必须固定在一个「夹缝」版本上，同时满足两个互斥约束：
-//   - k8s.io/apiserver/kubernetes v0.37.0 -> go.etcd.io/etcd/client/v3 v3.7.0，
+//   - k8s.io/apiserver v0.38.0-alpha.2 -> go.etcd.io/etcd/client/v3，
 //     其 internal/resolver 调用 manual.Resolver.CC()，要求 grpc >= v1.72.0；
-//   - onexstack v1.0.0 -> polarismesh/grpc-go-polaris v1.5.0 的 balancer 未实现
-//     ExitIdle（v1.74.0 起 Balancer 接口新增该方法），要求 grpc < v1.74.0。
-// 经实测 v1.72.0 / v1.73.0 同时满足，此处取较高者 v1.73.0。
+//   - polarismesh/grpc-go-polaris v1.5.0 的 balancer 未实现 ExitIdle
+//     （v1.74.0 起 Balancer 接口新增该方法），要求 grpc < v1.74.0。
+//
+// v1.73.0 是唯一同时满足两者的版本（实测 quickstart 全服务构建通过）。
+// harness 仓库自身改用 grpc v1.84.0 + third_party/grpc-go-polaris 的本地 fork，
+// 生成工程没有该 fork，因此必须钉在这里。
 replace google.golang.org/grpc => google.golang.org/grpc v1.73.0

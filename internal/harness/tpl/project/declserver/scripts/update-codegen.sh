@@ -7,7 +7,7 @@
 #
 # Regenerates the Kubernetes codegen artefacts (deepcopy, conversion, defaulter,
 # openapi, clientset, informers, listers, applyconfigurations) using the
-# k8s.io/code-generator generators (gengo v2, v0.37.0). Mirrors the invocations
+# k8s.io/code-generator generators (gengo v2, v0.38.0-alpha.2). Mirrors the invocations
 # of k8s.io/code-generator/kube_codegen.sh, parameterized for this project.
 #
 # Usage:
@@ -31,10 +31,10 @@ BOILERPLATE="${PROJ_ROOT}/scripts/boilerplate/boilerplate.go.txt"
 # code can reference APIs that do not exist at the pinned version. Read them
 # from go.mod, and fall back to the scaffold defaults when they are absent.
 CODEGEN_VERSION="$(cd "${PROJ_ROOT}" && go list -m -f '{{"{{"}}.Version{{"}}"}}' k8s.io/apiserver 2>/dev/null || true)"
-CODEGEN_VERSION="${CODEGEN_VERSION:-v0.37.0}"
+CODEGEN_VERSION="${CODEGEN_VERSION:-v0.38.0-alpha.2}"
 # openapi-gen lives in kube-openapi (not code-generator) since it moved there.
 KUBE_OPENAPI_VERSION="$(cd "${PROJ_ROOT}" && go list -m -f '{{"{{"}}.Version{{"}}"}}' k8s.io/kube-openapi 2>/dev/null || true)"
-KUBE_OPENAPI_VERSION="${KUBE_OPENAPI_VERSION:-v0.0.0-20260721132016-d427ff9ee9ad}"
+KUBE_OPENAPI_VERSION="${KUBE_OPENAPI_VERSION:-v0.0.0-20261014044854-ca3452a79603}"
 
 # space-separated list of "group:version" pairs, e.g. "apps:v1beta1 batch:v1beta1".
 GROUPS_VERSIONS="{{ range .Decl.GroupVersions }}{{ .Group }}:{{ .Version }} {{ end }}"

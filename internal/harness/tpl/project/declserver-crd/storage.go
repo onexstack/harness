@@ -16,7 +16,7 @@ import (
 	"k8s.io/apiserver/pkg/registry/generic"
 	genericregistry "k8s.io/apiserver/pkg/registry/generic/registry"
 	"k8s.io/apiserver/pkg/registry/rest"
-	"sigs.k8s.io/structured-merge-diff/v6/fieldpath"
+	"sigs.k8s.io/structured-merge-diff/v7/fieldpath"
 
 	{{$C.SingularLower}}registry "{{.M.ModuleName}}/internal/apiserver/registry/{{$C.Group}}/{{$C.SingularLower}}"
 	{{$C.Group}} "{{.M.ModuleName}}/pkg/apis/{{$C.Group}}"

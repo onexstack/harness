@@ -75,7 +75,10 @@ func (o *Operator) Complete(proj *Project) *Operator {
 		if r.Group == "" {
 			r.Group = o.Group
 		}
-		o.Resources[i] = prepareCRDMetadata(o.GroupName(r.Group), r.Group, r.Version, r.Kind)
+		rebuilt := prepareCRDMetadata(o.GroupName(r.Group), r.Group, r.Version, r.Kind, r.ClusterScoped)
+		rebuilt.Deprecated = r.Deprecated
+		rebuilt.DeprecationWarning = r.DeprecationWarning
+		o.Resources[i] = rebuilt
 	}
 
 	// Normalize controllers declared by "kind" into full controller metadata.
@@ -90,7 +93,7 @@ func (o *Operator) Complete(proj *Project) *Operator {
 			cg.Group = o.Group
 		}
 		cg.GroupName = o.GroupName(cg.Group)
-		o.Controllers[i] = prepareControllerMetadata(cg.GroupName, cg.Group, cg.Version, cg.Kind)
+		o.Controllers[i] = prepareControllerMetadata(cg.GroupName, cg.Group, cg.Version, cg.Kind, cg.ClusterScoped, cg.StatusConditions)
 	}
 
 	return o
@@ -160,24 +163,69 @@ func (o *Operator) ControllerPkgPrefix() string {
 	return filepath.Join("internal/controller", o.Set)
 }
 
+// FindResourceByKind returns the operator's registered resource for the given
+// kind, or nil.
+func (o *Operator) FindResourceByKind(group, version, kind string) *CRDGen {
+	probe := prepareCRDMetadata(o.GroupName(group), group, version, kind, false)
+	for _, r := range o.Resources {
+		if r == nil {
+			continue
+		}
+		if r.Group == group && r.Version == version && r.PluralLower == probe.PluralLower {
+			return r
+		}
+	}
+	return nil
+}
+
+// UpsertResource replaces the registered resource with the same
+// group/version/plural, or appends it.
+func (o *Operator) UpsertResource(r *CRDGen) {
+	for i, existing := range o.Resources {
+		if existing == nil {
+			continue
+		}
+		if existing.Group == r.Group && existing.Version == r.Version && existing.PluralLower == r.PluralLower {
+			o.Resources[i] = r
+			return
+		}
+	}
+	o.Resources = append(o.Resources, r)
+}
+
+// UpsertController replaces the registered controller for the same kind, or
+// appends it.
+func (o *Operator) UpsertController(c *ControllerGen) {
+	for i, existing := range o.Controllers {
+		if existing == nil {
+			continue
+		}
+		if existing.ControllerName() == c.ControllerName() {
+			o.Controllers[i] = c
+			return
+		}
+	}
+	o.Controllers = append(o.Controllers, c)
+}
+
 // BuildCRD builds full CRD metadata for a single kind under the given group and
 // version. It mirrors DeclServer's PrepareCRDMetadata naming so the generated
 // pkg/apis types are identical to those of "harness create crd".
-func (o *Operator) BuildCRD(group, version, kind string) *CRDGen {
+func (o *Operator) BuildCRD(group, version, kind string, clusterScoped bool) *CRDGen {
 	if group == "" {
 		group = o.Group
 	}
-	return prepareCRDMetadata(o.GroupName(group), group, version, kind)
+	return prepareCRDMetadata(o.GroupName(group), group, version, kind, clusterScoped)
 }
 
 // BuildController builds full controller metadata for a single kind under the
 // given group and version. It mirrors ControllerManager's PrepareControllerMetadata
 // naming so the watched type identifiers match those of "harness create crd".
-func (o *Operator) BuildController(group, version, kind string) *ControllerGen {
+func (o *Operator) BuildController(group, version, kind string, clusterScoped, statusConditions bool) *ControllerGen {
 	if group == "" {
 		group = o.Group
 	}
-	return prepareControllerMetadata(o.GroupName(group), group, version, kind)
+	return prepareControllerMetadata(o.GroupName(group), group, version, kind, clusterScoped, statusConditions)
 }
 
 // WatchedVersions returns the distinct (group, version) pairs across all
@@ -250,6 +298,9 @@ func (o *Operator) Pairs() map[string]string {
 	for _, rel := range operatorUtilFiles {
 		add(rel, "/project/controllermanager/"+rel)
 	}
+
+	// Shared controller helpers. The reconciler template imports this package.
+	add(filepath.Join("internal/controller/support/status.go"), "/project/controller/support/status.go")
 
 	// pkg/apis placeholder (CRD types added per-kind).
 	add("pkg/apis/doc.go", "/project/declserver/pkg/apis/doc.go")

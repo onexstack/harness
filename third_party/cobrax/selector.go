@@ -128,9 +128,32 @@ func (s Selector) buildFlatSchema(cmd *cobra.Command) (*jsonschema.Schema, toolM
 	})
 
 	// Add positional argument properties directly to the top-level schema.
+	//
+	// A command such as `quickstart [PROJECT_NAME]` also defines
+	// `--project-name`, and normaliseName turns the positional into
+	// "project_name". Registering both would expose two properties for one
+	// value (and two spellings to the model). Keep the flag: it carries the
+	// default and the canonical hyphenated spelling, and the positional can
+	// still be supplied through it.
 	specs := parseArgSpecs(cmd)
-	meta.argSpecs = specs
+	kept := specs[:0]
 	for _, spec := range specs {
+		// Compare on the normalised spelling: the flag is "project-name" while
+		// the positional is "project_name", so an exact lookup would miss it.
+		collides := false
+		for name := range schema.Properties {
+			if normaliseName(name) == spec.Name {
+				collides = true
+				break
+			}
+		}
+		if collides {
+			continue
+		}
+		kept = append(kept, spec)
+	}
+	meta.argSpecs = kept
+	for _, spec := range kept {
 		var propSchema *jsonschema.Schema
 		if spec.Variadic {
 			propSchema = &jsonschema.Schema{

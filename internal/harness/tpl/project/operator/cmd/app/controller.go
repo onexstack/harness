@@ -14,7 +14,7 @@ import (
 
 	"github.com/spf13/cobra"
 	utilruntime "k8s.io/apimachinery/pkg/util/runtime"
-	genericapiserver "k8s.io/apiserver/pkg/server"
+	signals "k8s.io/apiserver/pkg/server/signals"
 	utilfeature "k8s.io/apiserver/pkg/util/feature"
 	restclient "k8s.io/client-go/rest"
 	cliflag "k8s.io/component-base/cli/flag"
@@ -22,6 +22,7 @@ import (
 	"k8s.io/component-base/logs"
 	logsapi "k8s.io/component-base/logs/api/v1"
 	"k8s.io/component-base/metrics/features"
+	featuremetrics "k8s.io/component-base/metrics/prometheus/feature"
 	"k8s.io/component-base/term"
 	"k8s.io/klog/v2"
 	ctrl "sigs.k8s.io/controller-runtime"
@@ -92,8 +93,8 @@ towards the desired state.`,
 			}
 
 			// add feature enablement metrics
-			utilfeature.DefaultMutableFeatureGate.AddMetrics()
-			return Run(genericapiserver.SetupSignalContext(), c)
+			utilfeature.DefaultMutableFeatureGate.AddMetrics(featuremetrics.RecordFeatureInfo)
+			return Run(signals.SetupSignalContext(), c)
 		},
 		Args: func(cmd *cobra.Command, args []string) error {
 			for _, arg := range args {

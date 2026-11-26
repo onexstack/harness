@@ -31,6 +31,7 @@ type {{$C.SingularName}}Spec struct {
 // {{$C.SingularName}}Status defines the observed state of {{$C.SingularName}}.
 type {{$C.SingularName}}Status struct {
 	ObservedGeneration int64
+	Conditions         []metav1.Condition
 }
 
 // +k8s:deepcopy-gen:interfaces=k8s.io/apimachinery/pkg/runtime.Object

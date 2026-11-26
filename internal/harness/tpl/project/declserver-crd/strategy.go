@@ -21,7 +21,7 @@ import (
 	"k8s.io/apiserver/pkg/storage"
 	"k8s.io/apiserver/pkg/storage/names"
 	"k8s.io/kubernetes/pkg/api/legacyscheme"
-	"sigs.k8s.io/structured-merge-diff/v6/fieldpath"
+	"sigs.k8s.io/structured-merge-diff/v7/fieldpath"
 
 	{{$C.Group}} "{{.M.ModuleName}}/pkg/apis/{{$C.Group}}"
 )
@@ -47,9 +47,10 @@ func ({{$C.SingularLower}}Strategy) DefaultGarbageCollectionPolicy(ctx context.C
 	return rest.DeleteDependents
 }
 
-// NamespaceScoped is true for {{$C.PluralLower}}.
+// NamespaceScoped mirrors the resource's scope. The installer reads it through
+// rest.Scoper to decide whether the resource lives under /namespaces/<ns>/.
 func ({{$C.SingularLower}}Strategy) NamespaceScoped() bool {
-	return true
+	return {{ not $C.ClusterScoped }}
 }
 
 // GetResetFields returns the set of fields that get reset by the strategy.
@@ -167,7 +168,9 @@ func GetAttrs(obj runtime.Object) (labels.Set, fields.Set, error) {
 // ToSelectableFields returns a field set that can be used for field selection.
 func ToSelectableFields(obj *{{$C.Group}}.{{$C.SingularName}}) fields.Set {
 	return generic.MergeFieldsSets(
-		generic.ObjectMetaFieldsSet(&obj.ObjectMeta, true),
+		// The second argument controls whether metadata.namespace is a
+		// selectable field; cluster-scoped resources have no namespace.
+		generic.ObjectMetaFieldsSet(&obj.ObjectMeta, {{ if $C.ClusterScoped }}false{{ else }}true{{ end }}),
 		fields.Set{},
 	)
 }

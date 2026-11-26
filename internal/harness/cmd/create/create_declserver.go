@@ -43,10 +43,12 @@ var (
 		- Serve custom resources (CRDs) with REST semantics
 		- Build an extension API server delegating to kube-apiserver
 
-		This command scaffolds a project whose API server mirrors
-		onexstack/onex/cmd/onex-apiserver, with the implementation split into
-		internal/apiserver (project-specific API surface), internal/controlplane
-		(generic control plane) and internal/webhooks (webhooks).
+		This command scaffolds a project whose API server mirrors the upstream
+		generic control plane sample
+		(k8s.io/kubernetes/pkg/controlplane/apiserver/samples/generic): the generic
+		control plane is imported from k8s.io/kubernetes unchanged, while
+		internal/apiserver holds the project-specific API surface and
+		internal/webhooks holds webhooks.
 
 		No YAML config file is needed — all configuration is done via flags.
 

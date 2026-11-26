@@ -283,7 +283,7 @@ require (
 	github.com/mattn/go-runewidth v0.0.31
 	github.com/olekukonko/tablewriter v0.0.5
 	github.com/onexstack/onexai v0.0.0-00010101000000-000000000000
-	github.com/onexstack/onexstack v1.0.8
+	github.com/onexstack/onexstack v1.0.9
 	github.com/purpleclay/gitz v0.11.2
 	github.com/robfig/cron/v3 v3.0.1
 	github.com/sahilm/fuzzy v0.1.3

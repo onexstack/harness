@@ -1,6 +1,7 @@
 package types
 
 import (
+	"fmt"
 	"path/filepath"
 	"sort"
 )
@@ -12,9 +13,10 @@ type GroupVersion struct {
 }
 
 // DeclServer describes a declarative (kube-apiserver style) API server component
-// to generate. The generated project mirrors onexstack/onex/cmd/onex-apiserver,
-// splitting the implementation into internal/apiserver, internal/controlplane and
-// internal/webhooks.
+// to generate. The generated project mirrors the upstream generic control plane
+// sample (k8s.io/kubernetes/pkg/controlplane/apiserver/samples/generic): the
+// generic control plane itself is imported from k8s.io/kubernetes, while
+// internal/apiserver and internal/webhooks hold the project-specific API surface.
 type DeclServer struct {
 	// BinaryName is the CLI binary name (e.g., "sre-apiserver").
 	BinaryName string `yaml:"binaryName"`
@@ -33,6 +35,11 @@ type DeclServer struct {
 	// Resources lists the REST resources (CRDs) generated into this declserver.
 	// It is persisted so subsequent "create crd" runs can re-render the wiring.
 	Resources []*CRDGen `yaml:"resources,omitempty"`
+	// SchemeResources is the project-wide union of declserver and operator
+	// resources. Scheme-level files (register.go and the zz_generated seeds)
+	// must list every kind that lives in pkg/apis/<group>/<version>, no matter
+	// which component declared it. Not persisted.
+	SchemeResources []*CRDGen `yaml:"-"`
 }
 
 // Complete populates derived fields and sensible defaults.
@@ -57,7 +64,12 @@ func (d *DeclServer) Complete(proj *Project) *DeclServer {
 		if r.Version == "" {
 			r.Version = d.APIVersion
 		}
-		d.Resources[i] = prepareCRDMetadata(d.GroupName(r.Group), r.Group, r.Version, r.Kind)
+		rebuilt := prepareCRDMetadata(d.GroupName(r.Group), r.Group, r.Version, r.Kind, r.ClusterScoped)
+		// prepareCRDMetadata only derives naming; carry the flags declared in
+		// project.yaml across the rebuild.
+		rebuilt.Deprecated = r.Deprecated
+		rebuilt.DeprecationWarning = r.DeprecationWarning
+		d.Resources[i] = rebuilt
 	}
 
 	return d
@@ -93,6 +105,74 @@ func (d *DeclServer) GroupVersions() []GroupVersion {
 	return out
 }
 
+// DeprecatedResource is one entry of the generated deprecation rule table.
+type DeprecatedResource struct {
+	GroupName   string
+	Version     string
+	PluralLower string
+	Warning     string
+}
+
+// DeprecatedResources returns the resources scaffolded with --deprecated.
+func (d *DeclServer) DeprecatedResources() []DeprecatedResource {
+	out := make([]DeprecatedResource, 0, len(d.Resources))
+	for _, r := range d.Resources {
+		if r == nil || !r.Deprecated {
+			continue
+		}
+		warning := r.DeprecationWarning
+		if warning == "" {
+			warning = fmt.Sprintf("%s %s is deprecated", r.GroupName, r.Version)
+		}
+		out = append(out, DeprecatedResource{
+			GroupName:   r.GroupName,
+			Version:     r.Version,
+			PluralLower: r.PluralLower,
+			Warning:     warning,
+		})
+	}
+	return out
+}
+
+// FindResource returns the registered resource matching group/version/plural,
+// or nil. It lets commands detect re-runs and scope conflicts.
+func (d *DeclServer) FindResource(group, version, plural string) *CRDGen {
+	for _, r := range d.Resources {
+		if r == nil {
+			continue
+		}
+		if r.Group == group && r.Version == version && r.PluralLower == plural {
+			return r
+		}
+	}
+	return nil
+}
+
+// FindResourceByKind returns the registered resource for the given kind, or
+// nil. Kind is not persisted, so it derives the plural from the same naming
+// algorithm used when the resource was scaffolded.
+func (d *DeclServer) FindResourceByKind(group, version, kind string) *CRDGen {
+	probe := prepareCRDMetadata(d.GroupName(group), group, version, kind, false)
+	return d.FindResource(group, version, probe.PluralLower)
+}
+
+// UpsertResource replaces the registered resource with the same
+// group/version/plural, or appends it. Re-running "create crd" must never leave
+// two entries for one kind: register.go and the REST storage provider re-render
+// the full list, so a duplicate emits the same import and storage twice.
+func (d *DeclServer) UpsertResource(r *CRDGen) {
+	for i, existing := range d.Resources {
+		if existing == nil {
+			continue
+		}
+		if existing.Group == r.Group && existing.Version == r.Version && existing.PluralLower == r.PluralLower {
+			d.Resources[i] = r
+			return
+		}
+	}
+	d.Resources = append(d.Resources, r)
+}
+
 // CmdDir returns the command directory for the binary: cmd/<binary>.
 func (d *DeclServer) CmdDir() string {
 	return filepath.Join("cmd", d.BinaryName)
@@ -106,8 +186,8 @@ func (d *DeclServer) GroupName(group string) string {
 
 // PrepareCRDMetadata builds per-resource metadata for a single kind under the
 // given group/version and stores it on d.CRD for template rendering.
-func (d *DeclServer) PrepareCRDMetadata(group, version, kind string) {
-	d.CRD = prepareCRDMetadata(d.GroupName(group), group, version, kind)
+func (d *DeclServer) PrepareCRDMetadata(group, version, kind string, clusterScoped bool) {
+	d.CRD = prepareCRDMetadata(d.GroupName(group), group, version, kind, clusterScoped)
 }
 
 // GetClients returns the client kinds configured for this component.
@@ -141,25 +221,11 @@ func (d *DeclServer) Pairs() map[string]string {
 	add(filepath.Join(cmd, "import_known_versions.go"), tpl+"/cmd/import_known_versions.go")
 	add(filepath.Join(cmd, "app/config.go"), tpl+"/cmd/app/config.go")
 	add(filepath.Join(cmd, "app/server.go"), tpl+"/cmd/app/server.go")
-	add(filepath.Join(cmd, "app/aggregator.go"), tpl+"/cmd/app/aggregator.go")
 	add(filepath.Join(cmd, "app/options/options.go"), tpl+"/cmd/app/options/options.go")
-	add(filepath.Join(cmd, "app/options/globalflags.go"), tpl+"/cmd/app/options/globalflags.go")
-	add(filepath.Join(cmd, "app/options/validation.go"), tpl+"/cmd/app/options/validation.go")
-	add(filepath.Join(cmd, "app/options/completion.go"), tpl+"/cmd/app/options/completion.go")
-
-	// Generic controlplane (fork of k8s pkg/controlplane).
-	addControlplaneFiles(add, tpl)
-
-	// Legacy k8s built-in REST providers.
-	addRegistryFiles(add, tpl)
-
-	// Shared internal/pkg used by the controlplane/app.
-	add(filepath.Join("internal/pkg/options/doc.go"), tpl+"/internal/pkg/options/doc.go")
-	add(filepath.Join("internal/pkg/options/recommended.go"), tpl+"/internal/pkg/options/recommended.go")
-
-	// Storage factory + RESTStorageProvider interface.
-	add(filepath.Join("pkg/apiserver/storage/storage.go"), tpl+"/pkg/apiserver/storage/storage.go")
-	add(filepath.Join("pkg/apiserver/storage/doc.go"), tpl+"/pkg/apiserver/storage/doc.go")
+	add(filepath.Join(cmd, "app/options/admission.go"), tpl+"/cmd/app/options/admission.go")
+	add(filepath.Join(cmd, "app/options/serviceaccounts.go"), tpl+"/cmd/app/options/serviceaccounts.go")
+	add(filepath.Join(cmd, "app/deprecation.go"), tpl+"/cmd/app/deprecation.go")
+	add(filepath.Join(cmd, "app/deprecation_rules.go"), tpl+"/cmd/app/deprecation_rules.go")
 
 	// Placeholders filled by "create crd".
 	add(filepath.Join("internal/apiserver/doc.go"), tpl+"/internal/apiserver/doc.go")
@@ -179,36 +245,4 @@ func (d *DeclServer) Pairs() map[string]string {
 	add(filepath.Join("scripts/boilerplate/boilerplate.go.txt"), tpl+"/scripts/boilerplate/boilerplate.go.txt")
 
 	return pairs
-}
-
-// addControlplaneFiles registers the generic controlplane templates.
-func addControlplaneFiles(add func(dst, tpl string), tpl string) {
-	base := tpl + "/internal/controlplane"
-	files := []string{
-		"doc.go",
-		"import_known_versions.go",
-		"instance.go",
-		"scheme.go",
-		"apiserver/apiextensions.go",
-		"apiserver/authorizer.go",
-		"apiserver/config.go",
-		"apiserver/options/options.go",
-		"apiserver/options/plugins.go",
-		"apiserver/options/validation.go",
-	}
-	for _, f := range files {
-		add(filepath.Join("internal/controlplane", f), base+"/"+f)
-	}
-}
-
-// addRegistryFiles registers the legacy k8s built-in REST provider templates.
-func addRegistryFiles(add func(dst, tpl string), tpl string) {
-	base := tpl + "/internal/registry"
-	files := []string{
-		"core/rest/doc.go",
-		"core/rest/storage_core.go",
-	}
-	for _, f := range files {
-		add(filepath.Join("internal/registry", f), base+"/"+f)
-	}
 }

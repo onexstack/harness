@@ -395,6 +395,7 @@ func renderMCPServers(proj *types.Project, fm *file.FileManager, funcs map[strin
 
 func renderDeclServers(proj *types.Project, fm *file.FileManager, funcs map[string]any) error {
 	for _, ds := range proj.DeclServers {
+		ds.SchemeResources = proj.AllCRDResources()
 		data := &types.TemplateData{Project: proj, Decl: ds}
 		if err := helper.RenderTemplate(fm, ds.Pairs(), funcs, data); err != nil {
 			return fmt.Errorf("render declserver %q: %w", ds.BinaryName, err)

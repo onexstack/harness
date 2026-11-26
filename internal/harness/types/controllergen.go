@@ -22,6 +22,14 @@ type ControllerGen struct {
 	// Kind is the raw resource kind (e.g., "miner"). It is only used as a YAML
 	// input convenience; Complete() derives the REST naming variants from it.
 	Kind string `yaml:"kind,omitempty"`
+	// ClusterScoped must match the watched CRD's scope. A cluster-scoped
+	// owner cannot own namespaced objects, so the reconciler skips Owns(...).
+	ClusterScoped bool `yaml:"clusterScoped,omitempty"`
+	// StatusConditions reports whether the watched type's status carries
+	// []metav1.Condition. Newly generated types do; types scaffolded by an
+	// older harness do not, and the reconciler must not write fields that do
+	// not exist.
+	StatusConditions bool `yaml:"statusConditions,omitempty"`
 	// REST holds the singular/plural naming variants for the kind.
 	REST `yaml:",inline"`
 }
@@ -29,13 +37,15 @@ type ControllerGen struct {
 // prepareControllerMetadata builds a ControllerGen from the given group, version
 // and kind. It mirrors prepareCRDMetadata's naming algorithm so the watched type
 // identifiers are byte-for-byte identical to those produced by "harness create crd".
-func prepareControllerMetadata(groupName, group, version, kind string) *ControllerGen {
+func prepareControllerMetadata(groupName, group, version, kind string, clusterScoped, statusConditions bool) *ControllerGen {
 	kind = strings.ReplaceAll(strings.ReplaceAll(kind, "/", "_"), "-", "_")
 
 	return &ControllerGen{
-		Group:     group,
-		GroupName: groupName,
-		Version:   version,
+		Group:            group,
+		GroupName:        groupName,
+		Version:          version,
+		ClusterScoped:    clusterScoped,
+		StatusConditions: statusConditions,
 		REST: REST{
 			SingularName:       strutil.UpperFirst(strutil.CamelCase(kind)),
 			SingularLowerFirst: strutil.CamelCase(kind),

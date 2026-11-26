@@ -46,8 +46,15 @@ func (gc *garbageCollector) Start(ctx context.Context) error {
 		return err
 	}
 
+	// The manager treats a Runnable whose Start returns as finished and drops
+	// it from the health/leadership accounting. Block until shutdown so the
+	// garbage collector stays registered for the lifetime of the process.
+	<-ctx.Done()
 	return nil
 }
+
+// NeedLeaderElection reports true: only the elected leader may garbage collect.
+func (gc *garbageCollector) NeedLeaderElection() bool { return true }
 
 func addGarbageCollectorController(ctx context.Context, mgr ctrl.Manager, cctx ControllerContext) (bool, error) {
 	return true, mgr.Add(&garbageCollector{cctx})

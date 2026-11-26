@@ -36,7 +36,7 @@ var (
 // Adds the list of known types to the given scheme.
 func addKnownTypes(scheme *runtime.Scheme) error {
 	scheme.AddKnownTypes(SchemeGroupVersion,
-{{- range .Decl.Resources }}{{ if eq .Group $C.Group }}
+{{- range .Decl.SchemeResources }}{{ if eq .Group $C.Group }}
 		&{{ .SingularName }}{},
 		&{{ .SingularName }}List{},
 {{- end }}{{ end }}

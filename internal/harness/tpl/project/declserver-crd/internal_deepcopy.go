@@ -8,30 +8,31 @@
 package {{$C.Group}}
 
 import (
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 )
-
+{{- range .Decl.SchemeResources }}{{ if and (eq .Group $C.Group) (eq .Version $C.Version) }}{{ $R := . }}
 // DeepCopyInto copies the receiver into out, setting all nested container types.
-func (in *{{$C.SingularName}}) DeepCopyInto(out *{{$C.SingularName}}) {
+func (in *{{ $R.SingularName }}) DeepCopyInto(out *{{ $R.SingularName }}) {
 	*out = *in
 	out.TypeMeta = in.TypeMeta
 	in.ObjectMeta.DeepCopyInto(&out.ObjectMeta)
 	out.Spec = in.Spec
-	out.Status = in.Status
+	in.Status.DeepCopyInto(&out.Status)
 }
 
 // DeepCopy returns a deep copy of the receiver.
-func (in *{{$C.SingularName}}) DeepCopy() *{{$C.SingularName}} {
+func (in *{{ $R.SingularName }}) DeepCopy() *{{ $R.SingularName }} {
 	if in == nil {
 		return nil
 	}
-	out := new({{$C.SingularName}})
+	out := new({{ $R.SingularName }})
 	in.DeepCopyInto(out)
 	return out
 }
 
 // DeepCopyObject implements runtime.Object.
-func (in *{{$C.SingularName}}) DeepCopyObject() runtime.Object {
+func (in *{{ $R.SingularName }}) DeepCopyObject() runtime.Object {
 	if c := in.DeepCopy(); c != nil {
 		return c
 	}
@@ -39,42 +40,49 @@ func (in *{{$C.SingularName}}) DeepCopyObject() runtime.Object {
 }
 
 // DeepCopyInto copies the receiver into out.
-func (in *{{$C.SingularName}}Spec) DeepCopyInto(out *{{$C.SingularName}}Spec) {
+func (in *{{ $R.SingularName }}Spec) DeepCopyInto(out *{{ $R.SingularName }}Spec) {
 	*out = *in
 }
 
 // DeepCopy returns a deep copy of the receiver.
-func (in *{{$C.SingularName}}Spec) DeepCopy() *{{$C.SingularName}}Spec {
+func (in *{{ $R.SingularName }}Spec) DeepCopy() *{{ $R.SingularName }}Spec {
 	if in == nil {
 		return nil
 	}
-	out := new({{$C.SingularName}}Spec)
+	out := new({{ $R.SingularName }}Spec)
 	in.DeepCopyInto(out)
 	return out
 }
 
 // DeepCopyInto copies the receiver into out.
-func (in *{{$C.SingularName}}Status) DeepCopyInto(out *{{$C.SingularName}}Status) {
+func (in *{{ $R.SingularName }}Status) DeepCopyInto(out *{{ $R.SingularName }}Status) {
 	*out = *in
+	if in.Conditions != nil {
+		l := make([]metav1.Condition, len(in.Conditions))
+		for i := range in.Conditions {
+			in.Conditions[i].DeepCopyInto(&l[i])
+		}
+		out.Conditions = l
+	}
 }
 
 // DeepCopy returns a deep copy of the receiver.
-func (in *{{$C.SingularName}}Status) DeepCopy() *{{$C.SingularName}}Status {
+func (in *{{ $R.SingularName }}Status) DeepCopy() *{{ $R.SingularName }}Status {
 	if in == nil {
 		return nil
 	}
-	out := new({{$C.SingularName}}Status)
+	out := new({{ $R.SingularName }}Status)
 	in.DeepCopyInto(out)
 	return out
 }
 
 // DeepCopyInto copies the receiver into out, setting all nested container types.
-func (in *{{$C.SingularName}}List) DeepCopyInto(out *{{$C.SingularName}}List) {
+func (in *{{ $R.SingularName }}List) DeepCopyInto(out *{{ $R.SingularName }}List) {
 	*out = *in
 	out.TypeMeta = in.TypeMeta
 	in.ListMeta.DeepCopyInto(&out.ListMeta)
 	if in.Items != nil {
-		l := make([]{{$C.SingularName}}, len(in.Items))
+		l := make([]{{ $R.SingularName }}, len(in.Items))
 		for i := range in.Items {
 			in.Items[i].DeepCopyInto(&l[i])
 		}
@@ -83,19 +91,20 @@ func (in *{{$C.SingularName}}List) DeepCopyInto(out *{{$C.SingularName}}List) {
 }
 
 // DeepCopy returns a deep copy of the receiver.
-func (in *{{$C.SingularName}}List) DeepCopy() *{{$C.SingularName}}List {
+func (in *{{ $R.SingularName }}List) DeepCopy() *{{ $R.SingularName }}List {
 	if in == nil {
 		return nil
 	}
-	out := new({{$C.SingularName}}List)
+	out := new({{ $R.SingularName }}List)
 	in.DeepCopyInto(out)
 	return out
 }
 
 // DeepCopyObject implements runtime.Object.
-func (in *{{$C.SingularName}}List) DeepCopyObject() runtime.Object {
+func (in *{{ $R.SingularName }}List) DeepCopyObject() runtime.Object {
 	if c := in.DeepCopy(); c != nil {
 		return c
 	}
 	return nil
 }
+{{- end }}{{ end }}

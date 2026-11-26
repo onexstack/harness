@@ -18,13 +18,16 @@ import (
 	"sort"
 	"time"
 
+	"github.com/prometheus/client_golang/prometheus"
+	dto "github.com/prometheus/client_model/go"
 	"github.com/spf13/cobra"
 	"k8s.io/apimachinery/pkg/api/meta"
 	"k8s.io/apimachinery/pkg/runtime/schema"
+	utilerrors "k8s.io/apimachinery/pkg/util/errors"
 	utilruntime "k8s.io/apimachinery/pkg/util/runtime"
 	"k8s.io/apimachinery/pkg/util/sets"
 	"k8s.io/apimachinery/pkg/util/wait"
-	genericapiserver "k8s.io/apiserver/pkg/server"
+	signals "k8s.io/apiserver/pkg/server/signals"
 	utilfeature "k8s.io/apiserver/pkg/util/feature"
 	cacheddiscovery "k8s.io/client-go/discovery/cached"
 	"k8s.io/client-go/informers"
@@ -39,8 +42,10 @@ import (
 	"k8s.io/component-base/featuregate"
 	"k8s.io/component-base/logs"
 	logsapi "k8s.io/component-base/logs/api/v1"
+	legacyregistry "k8s.io/component-base/metrics/legacyregistry"
 	"k8s.io/component-base/metrics/features"
 	controllersmetrics "k8s.io/component-base/metrics/prometheus/controllers"
+	featuremetrics "k8s.io/component-base/metrics/prometheus/feature"
 	"k8s.io/component-base/term"
 	genericcontrollermanager "k8s.io/controller-manager/app"
 	"k8s.io/controller-manager/pkg/clientbuilder"
@@ -51,6 +56,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/cache"
 	"sigs.k8s.io/controller-runtime/pkg/controller"
 	"sigs.k8s.io/controller-runtime/pkg/healthz"
+	crmetrics "sigs.k8s.io/controller-runtime/pkg/metrics"
 	"sigs.k8s.io/controller-runtime/pkg/metrics/server"
 	"sigs.k8s.io/controller-runtime/pkg/webhook"
 
@@ -60,6 +66,8 @@ import (
 	"{{ .M.ModuleName }}/cmd/{{ .CM.BinaryName }}/app/config"
 	"{{ .M.ModuleName }}/cmd/{{ .CM.BinaryName }}/app/options"
 	"{{ .M.ModuleName }}/cmd/{{ .CM.BinaryName }}/names"
+	cfgconfigscheme "{{ .M.ModuleName }}/internal/controller/apis/config/scheme"
+	controllercfgv1beta1 "{{ .M.ModuleName }}/internal/controller/apis/config/v1beta1"
 	"{{ .M.ModuleName }}/internal/pkg/util/ratelimiter"
 	"{{ .M.ModuleName }}/internal/pkg/util/tracing"
 	"{{ .M.ModuleName }}/pkg/record"
@@ -134,8 +142,8 @@ current state towards the desired state.`,
 			}
 
 			// add feature enablement metrics
-			utilfeature.DefaultMutableFeatureGate.AddMetrics()
-			return Run(genericapiserver.SetupSignalContext(), cc)
+			utilfeature.DefaultMutableFeatureGate.AddMetrics(featuremetrics.RecordFeatureInfo)
+			return Run(signals.SetupSignalContext(), cc)
 		},
 		Args: func(cmd *cobra.Command, args []string) error {
 			for _, arg := range args {
@@ -178,7 +186,16 @@ func Run(ctx context.Context, c *config.CompletedConfig) error {
 		klog.ErrorS(err, "Unable to register configz")
 		return err
 	}
-	cfgz.Set(c.ComponentConfig)
+	// Publish the versioned object, not the internal one: the internal type has
+	// no json tags, so /configz would expose Go field names instead of the
+	// component-config API field names.
+	versionedComponentConfig, err := cfgconfigscheme.Scheme.ConvertToVersion(
+		c.ComponentConfig, controllercfgv1beta1.SchemeGroupVersion)
+	if err != nil {
+		klog.ErrorS(err, "Unable to convert the component config to its external version")
+		return err
+	}
+	cfgz.Set(versionedComponentConfig)
 
 	var watchNamespaces map[string]cache.Config
 	if c.ComponentConfig.Generic.Namespace != "" {
@@ -200,6 +217,14 @@ func Run(ctx context.Context, c *config.CompletedConfig) error {
 	}
 	if wrapTracingTransport != nil {
 		c.Kubeconfig.WrapTransport = wrapTracingTransport
+	}
+
+	// Serve both metric registries from /metrics: controller-runtime's own and
+	// the component-base one (client-go, garbage collector, feature gates).
+	// Without this the component-base metrics are registered but never exposed.
+	crmetrics.Registry = combinedRegistry{
+		Registerer: crmetrics.Registry,
+		Gatherer:   dedupeGatherer{prometheus.Gatherers{crmetrics.Registry, legacyregistry.DefaultGatherer}},
 	}
 
 	// Create a new Cmd to provide shared dependencies and start components
@@ -241,28 +266,88 @@ func Run(ctx context.Context, c *config.CompletedConfig) error {
 	}
 
 	setupChecks(mgr)
-	addControllers(ctx, cctx, mgr, NewControllerDescriptors())
 
-	cctx.InformerFactory.Start(ctx.Done())
-	cctx.ObjectOrMetadataInformerFactory.Start(ctx.Done())
-	close(cctx.InformersStarted)
+	if err := addControllers(ctx, cctx, mgr, NewControllerDescriptors()); err != nil {
+		return fmt.Errorf("failed to add controllers: %w", err)
+	}
+
+	// Start the shared informers only after this replica becomes leader. A
+	// standby that started them unconditionally would run the destructive
+	// built-in controllers (garbage collector, namespace deleter) against the
+	// apiserver alongside the real leader.
+	if err := mgr.Add(&startInformers{cctx: cctx}); err != nil {
+		return fmt.Errorf("failed to add informer starter: %w", err)
+	}
 
 	return mgr.Start(ctx)
 }
 
-func addControllers(ctx context.Context, cctx ControllerContext, mgr ctrl.Manager, controllerDescriptors map[string]*ControllerDescriptor) {
+// startInformers starts the shared informer factories and closes
+// InformersStarted. It is leader-gated, like the built-in controllers it feeds.
+type startInformers struct {
+	cctx ControllerContext
+}
+
+func (s *startInformers) Start(ctx context.Context) error {
+	s.cctx.InformerFactory.Start(ctx.Done())
+	s.cctx.ObjectOrMetadataInformerFactory.Start(ctx.Done())
+	close(s.cctx.InformersStarted)
+	<-ctx.Done()
+	return nil
+}
+
+func (s *startInformers) NeedLeaderElection() bool { return true }
+
+func addControllers(ctx context.Context, cctx ControllerContext, mgr ctrl.Manager, controllerDescriptors map[string]*ControllerDescriptor) error {
 	// Each controller is passed a context where the logger has the name of
 	// the controller set through WithName. That name then becomes the prefix of
 	// of all log messages emitted by that controller.
+	var errs []error
 	for _, controllerDesc := range controllerDescriptors {
 		if controllerDesc.RequiresSpecialHandling() {
 			continue
 		}
 
 		if err := addController(ctx, cctx, mgr, controllerDesc); err != nil {
-			klog.Errorf("Unable to add controller: %v", err)
+			// A controller that cannot be wired is a startup failure, not a
+			// warning: silently running a partial control plane is worse than
+			// refusing to start.
+			errs = append(errs, fmt.Errorf("unable to add controller %q: %w", controllerDesc.Name(), err))
 		}
 	}
+	return utilerrors.NewAggregate(errs)
+}
+
+// combinedRegistry registers into controller-runtime's registry while gathering
+// from both it and the component-base registry.
+type combinedRegistry struct {
+	prometheus.Registerer
+	prometheus.Gatherer
+}
+
+// dedupeGatherer merges metric families from several gatherers, keeping the
+// first occurrence of each family name. controller-runtime and component-base
+// both export a few process/workqueue families; exporting them twice makes the
+// /metrics endpoint unparseable.
+type dedupeGatherer struct {
+	prometheus.Gatherers
+}
+
+func (g dedupeGatherer) Gather() ([]*dto.MetricFamily, error) {
+	families, _ := g.Gatherers.Gather()
+	seen := make(map[string]struct{}, len(families))
+	out := make([]*dto.MetricFamily, 0, len(families))
+	for _, family := range families {
+		if family == nil || family.GetName() == "" {
+			continue
+		}
+		if _, ok := seen[family.GetName()]; ok {
+			continue
+		}
+		seen[family.GetName()] = struct{}{}
+		out = append(out, family)
+	}
+	return out, nil
 }
 
 func addController(ctx context.Context, cctx ControllerContext, mgr ctrl.Manager, controllerDescriptor *ControllerDescriptor) error {

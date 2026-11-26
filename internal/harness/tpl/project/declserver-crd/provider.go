@@ -13,19 +13,20 @@ import (
 	genericapiserver "k8s.io/apiserver/pkg/server"
 	serverstorage "k8s.io/apiserver/pkg/server/storage"
 	"k8s.io/kubernetes/pkg/api/legacyscheme"
+	controlplaneapiserver "k8s.io/kubernetes/pkg/controlplane/apiserver"
 
 {{- range .Decl.Resources }}{{ if eq .Group $C.Group }}
 	{{ .SingularLower }}store "{{$.M.ModuleName}}/internal/apiserver/registry/{{ .Group }}/{{ .SingularLower }}/storage"
 {{- end }}{{ end }}
 	{{$C.Version}} "{{.M.ModuleName}}/pkg/apis/{{$C.Group}}/{{$C.Version}}"
-	"{{.M.ModuleName}}/pkg/apiserver/storage"
 )
 
 // RESTStorageProvider is a struct for {{$C.Group}} REST storage.
 type RESTStorageProvider struct{}
 
-// Implement RESTStorageProvider.
-var _ storage.RESTStorageProvider = &RESTStorageProvider{}
+// Implement the upstream control plane's RESTStorageProvider interface, the
+// same one kube-apiserver's GenericStorageProviders returns.
+var _ controlplaneapiserver.RESTStorageProvider = &RESTStorageProvider{}
 
 // NewRESTStorage returns APIGroupInfo object.
 func (p RESTStorageProvider) NewRESTStorage(

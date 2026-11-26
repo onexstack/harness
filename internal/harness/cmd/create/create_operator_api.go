@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/onexstack/onexstack/pkg/cli/templates"
 	"github.com/spf13/cobra"
@@ -18,12 +19,13 @@ import (
 // OperatorAPIOptions holds flags and runtime state for the 'create operator-api'
 // command.
 type OperatorAPIOptions struct {
-	RootDir    string
-	Group      string // --group (REQUIRED), e.g. "batch"
-	Kind       string // --kind (REQUIRED), e.g. "cronjob"
-	Version    string // --version, defaults to the operator's apiVersion
-	BinaryName string // -b/--binary-name, target operator
-	Force      bool
+	RootDir       string
+	Group         string // --group (REQUIRED), e.g. "batch"
+	Kind          string // --kind (REQUIRED), e.g. "cronjob"
+	Version       string // --version, defaults to the operator's apiVersion
+	BinaryName    string // -b/--binary-name, target operator
+	ClusterScoped bool   // --cluster-scoped, the resource lives outside a namespace
+	Force         bool
 
 	ShowTips bool
 
@@ -81,6 +83,8 @@ func NewCmdOperatorAPI(f cmdutil.Factory, ioStreams genericiooptions.IOStreams) 
 	cmd.Flags().StringVar(&o.Kind, "kind", o.Kind, "REQUIRED. Resource kind in snake_case (e.g., cronjob).")
 	cmd.Flags().StringVar(&o.Version, "version", o.Version, "API version (default: the operator apiVersion).")
 	cmd.Flags().StringVarP(&o.BinaryName, "binary-name", "b", o.BinaryName, "Target operator binary name (e.g., demo-op).")
+	cmd.Flags().BoolVar(&o.ClusterScoped, "cluster-scoped", o.ClusterScoped,
+		"Serve the resource outside a namespace (/apis/<group>/<version>/<plural>), like Node or ClusterRole.")
 
 	_ = cmd.MarkFlagRequired("group")
 	_ = cmd.MarkFlagRequired("kind")
@@ -151,15 +155,16 @@ func (o *OperatorAPIOptions) Run(f cmdutil.Factory, _ []string) error {
 	fm := file.NewFileManager(o.RootDir, o.Force)
 	op := o.Project.FindOperator(o.BinaryName).Complete(o.Project)
 
-	crd := prepareOperatorCRD(op, o.Group, o.Version, o.Kind)
-	ctrl := prepareOperatorController(op, o.Group, o.Version, o.Kind)
+	statusConditions := operatorTypeHasConditions(o.Project, o.Group, o.Version, o.Kind)
+	crd := prepareOperatorCRD(op, o.Group, o.Version, o.Kind, o.ClusterScoped)
+	ctrl := prepareOperatorController(op, o.Group, o.Version, o.Kind, o.ClusterScoped, statusConditions)
 
 	// Record both before rendering: pkg/apis/<group>/<version>/register.go lists
 	// every kind of its group, so a render that runs before the append writes a
 	// scheme registration that is missing the kind being added — the operator
 	// then fails at startup with "no kind is registered for the type".
-	op.Resources = append(op.Resources, crd)
-	op.Controllers = append(op.Controllers, ctrl)
+	op.UpsertResource(crd)
+	op.UpsertController(ctrl)
 
 	// Generate the CRD types if they do not exist yet.
 	if err := o.ensureCRD(fm, op, crd); err != nil {
@@ -201,7 +206,8 @@ func (o *OperatorAPIOptions) ensureCRD(fm *file.FileManager, op *types.Operator,
 func (o *OperatorAPIOptions) RerenderWiring(op *types.Operator) error {
 	fmForce := file.NewFileManager(o.RootDir, true)
 	pairs := map[string]string{
-		filepath.Join(op.CmdDir(), "app", "controllers.go"): "/project/operator/cmd/app/controllers.go",
+		filepath.Join(op.CmdDir(), "app", "controllers.go"):    "/project/operator/cmd/app/controllers.go",
+		filepath.Join("internal/controller/support/status.go"): "/project/controller/support/status.go",
 	}
 	if err := helper.RenderTemplate(fmForce, pairs, helper.GetTemplateFuncMap(), &types.TemplateData{Project: o.Project, Op: op}); err != nil {
 		return err
@@ -220,10 +226,15 @@ func (o *OperatorAPIOptions) RerenderWiring(op *types.Operator) error {
 		groupPairs := map[string]string{
 			filepath.Join("pkg/apis", c.Group, c.Version, "register.go"): "/project/declserver-crd/register.go",
 			filepath.Join("pkg/apis", c.Group, "register.go"):            "/project/declserver-crd/internal_register.go",
+			// Deepcopy/conversion seeds cover every kind of the group; re-render
+			// them so the operator builds right after adding a kind.
+			filepath.Join("pkg/apis", c.Group, c.Version, "zz_generated.deepcopy.go"):   "/project/declserver-crd/deepcopy.go",
+			filepath.Join("pkg/apis", c.Group, c.Version, "zz_generated.conversion.go"): "/project/declserver-crd/conversion.go",
+			filepath.Join("pkg/apis", c.Group, "zz_generated.deepcopy.go"):               "/project/declserver-crd/internal_deepcopy.go",
 		}
 		if err := helper.RenderTemplate(fmForce, groupPairs, helper.GetTemplateFuncMap(), &types.TemplateData{
 			Project: o.Project,
-			Decl:    &types.DeclServer{CRD: c, Resources: op.Resources},
+			Decl:    &types.DeclServer{CRD: c, Resources: op.Resources, SchemeResources: o.Project.AllCRDResources()},
 		}); err != nil {
 			return err
 		}
@@ -233,15 +244,28 @@ func (o *OperatorAPIOptions) RerenderWiring(op *types.Operator) error {
 }
 
 // prepareOperatorCRD builds the CRD metadata for the operator (shared naming logic).
-func prepareOperatorCRD(op *types.Operator, group, version, kind string) *types.CRDGen {
-	return op.BuildCRD(group, version, kind)
+func prepareOperatorCRD(op *types.Operator, group, version, kind string, clusterScoped bool) *types.CRDGen {
+	return op.BuildCRD(group, version, kind, clusterScoped)
 }
 
 // prepareOperatorController builds the controller metadata for the operator.
 // The controller watches pkg/apis/<group>/<version> but lives under
 // internal/controller/<set>/<kind>.
-func prepareOperatorController(op *types.Operator, group, version, kind string) *types.ControllerGen {
-	return op.BuildController(group, version, kind)
+func prepareOperatorController(op *types.Operator, group, version, kind string, clusterScoped, statusConditions bool) *types.ControllerGen {
+	return op.BuildController(group, version, kind, clusterScoped, statusConditions)
+}
+
+// operatorTypeHasConditions reports whether the existing type file exposes
+// status.conditions. Types scaffolded before that field existed must not be
+// written to by the generated reconciler.
+func operatorTypeHasConditions(proj *types.Project, group, version, kind string) bool {
+	typeFile := filepath.Join("pkg/apis", group, version, types.KindNaming(kind).SingularLower+"_types.go")
+	data, err := os.ReadFile(proj.Join(typeFile))
+	if err != nil {
+		// The type will be generated from the current template, which has it.
+		return true
+	}
+	return strings.Contains(string(data), "Conditions []metav1.Condition")
 }
 
 // operatorControllerFilePairs returns the destination->template mapping for a single

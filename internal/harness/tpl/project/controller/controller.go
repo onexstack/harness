@@ -13,12 +13,14 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
+	"k8s.io/client-go/tools/record"
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/controller"
 	"sigs.k8s.io/controller-runtime/pkg/controller/controllerutil"
 
 	{{ $C.PkgAlias }} "{{ $.M.ModuleName }}/pkg/apis/{{ $C.Group }}/{{ $C.Version }}"
+	"{{ $.M.ModuleName }}/internal/controller/support"
 )
 
 // ControllerName is the canonical name of this controller, used by the
@@ -33,14 +35,17 @@ const {{ $C.SingularName }}Finalizer = "{{ $C.GroupName }}/{{ $C.SingularLower }
 type Reconciler struct {
 	client.Client
 	Scheme *runtime.Scheme
+	// Recorder emits Kubernetes events for condition transitions.
+	Recorder record.EventRecorder
 }
 
 // Add wires the reconciler into the given manager. It is invoked by the
 // controller-manager's generated descriptor (cmd/<binary>/app/controllers.go).
 func Add(ctx context.Context, mgr ctrl.Manager, options controller.Options) (bool, error) {
 	r := &Reconciler{
-		Client: mgr.GetClient(),
-		Scheme: mgr.GetScheme(),
+		Client:   mgr.GetClient(),
+		Scheme:   mgr.GetScheme(),
+		Recorder: mgr.GetEventRecorderFor(ControllerName),
 	}
 	if err := r.SetupWithManager(ctx, mgr, options); err != nil {
 		return false, err
@@ -53,7 +58,9 @@ func Add(ctx context.Context, mgr ctrl.Manager, options controller.Options) (boo
 func (r *Reconciler) SetupWithManager(ctx context.Context, mgr ctrl.Manager, options controller.Options) error {
 	return ctrl.NewControllerManagedBy(mgr).
 		For(&{{ $C.PkgAlias }}.{{ $C.SingularName }}{}).
+{{- if not $C.ClusterScoped }}
 		Owns(&corev1.ConfigMap{}).
+{{- end }}
 		Named(ControllerName).
 		WithOptions(options).
 		Complete(r)
@@ -87,13 +94,20 @@ func (r *Reconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Resu
 		return ctrl.Result{}, nil
 	}
 
+{{- if not $C.ClusterScoped }}
 	// Ensure the owned ConfigMap exists with the desired content.
 	if _, err := r.reconcileConfigMap(ctx, obj); err != nil {
 		return ctrl.Result{}, err
 	}
+{{- end }}
 
 	// Reflect the latest observed generation.
 	obj.Status.ObservedGeneration = obj.Generation
+{{- if $C.StatusConditions }}
+	if support.SetReady(&obj.Status.Conditions, obj.Generation, metav1.ConditionTrue, "Reconciled", "the resource has been reconciled") {
+		r.Recorder.Event(obj, corev1.EventTypeNormal, "Ready", "the resource has been reconciled")
+	}
+{{- end }}
 	if err := r.Status().Update(ctx, obj); err != nil {
 		return ctrl.Result{}, err
 	}
