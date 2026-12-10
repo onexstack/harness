@@ -5,8 +5,8 @@
 
 # Define the `all` pseudo-target for Makefile. When `make` is executed, it will default to executing the `all` target.
 #
-# `generate` is deliberately not part of `all`: it rebuilds the embedded
-# encrypted assets, so a failure there would leave the tree without them.
+# `generate` is deliberately not part of `all`: it rewrites the embedded
+# template archive, so a failure there would leave the tree without it.
 all: tidy format build
 
 # ==============================================================================
@@ -50,22 +50,6 @@ build.multiarch: ## Build all applications with all supported arch.
 .PHONY: build
 build: ## Build all binaries for the selected platform.
 	@$(MAKE) go.build
-
-.PHONY: build.release
-build.release: tools.verify.garble ## Build release binaries with runtime hardening (-tags release).
-	@$(MAKE) go.build RELEASE=1
-
-.PHONY: build.multiarch.release
-build.multiarch.release: tools.verify.garble ## Build release binaries for every supported platform.
-	@$(MAKE) go.build.multiarch RELEASE=1
-
-.PHONY: build.public
-build.public: tools.verify.garble ## Build the freely distributed CLI (release + built-in template keys).
-	@$(MAKE) go.build RELEASE=1 PUBLIC=1
-
-.PHONY: build.multiarch.public
-build.multiarch.public: tools.verify.garble ## Build the freely distributed CLI for every supported platform.
-	@$(MAKE) go.build.multiarch RELEASE=1 PUBLIC=1
 
 .PHONY: image
 image: ## Build docker images for host arch.
@@ -114,25 +98,11 @@ lint.defensive: ## Gate on dead nil/empty guards (uses .golangci-defensive.yaml)
 verify: lint.defensive cover verify.assets ## Run the CI gates that do not need a cluster.
 	@echo "===========> All verification gates passed"
 
-verify.assets: ## Verify the encrypted template container is up to date.
+verify.assets: ## Verify the embedded template zip is up to date.
 	@./scripts/verify-assets.sh
 
-.PHONY: redteam
-redteam: build.release ## Build a release binary and run the security regression checks.
-	@./scripts/redteam.sh
-
-.PHONY: test.garble
-test.garble: tools.verify.garble ## Render project templates under garble (offline, no quota).
-	@CGO_ENABLED=0 $(shell go env GOPATH)/bin/garble -seed random build \
-		-o $(OUTPUT_DIR)/garble-smoke ./hack/garble-smoke
-	@HARNESS_ASSET_KEYS= $(OUTPUT_DIR)/garble-smoke
-
-.PHONY: asset-keyd
-asset-keyd: build ## Run the local asset key service (KEYS=<file> TOKEN=<token>).
-	@$(OUTPUT_DIR)/platforms/$(GOOS)/$(GOARCH)/harness asset-keyd --keys "$(KEYS)" --token "$(TOKEN)"
-
 .PHONY: publish.cos
-publish.cos: ## Regenerate assets, build public release tarballs, and publish them to Tencent COS.
+publish.cos: ## Regenerate assets, build multiarch tarballs, and publish them to Tencent COS.
 	@./scripts/harness-cos.sh
 
 tidy: ## Sync dependencies and update go.mod/go.sum (go mod tidy).
@@ -147,7 +117,7 @@ format: ## Format Go source files.
 
 ##@ generate
 
-generate: ## Regenerate the embedded assets (encrypted templates + RAG corpus).
+generate: ## Regenerate the embedded assets (template zip + RAG corpus).
 	@$(MAKE) gen.generate
 
 ## --------------------------------------

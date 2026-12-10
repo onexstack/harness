@@ -169,7 +169,7 @@ func (o *DeclServerOptions) Validate(_ *cobra.Command, _ []string) error {
 	if o.APIVersion == "" {
 		return fmt.Errorf("--api-version must not be empty")
 	}
-	return validateMetadata(o.project.Metadata)
+	return validateProject(o.project)
 }
 
 // Run generates project files and prints next steps.

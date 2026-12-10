@@ -35,4 +35,21 @@ feature off over MCP. It now always emits `--flag=true` / `--flag=false`.
 Reproduced with `harness mcp` + `tools/call create_webserver`:
 `{"with-ws": false}` still generated `internal/<name>/handler/websocket.go`.
 
-Drop this fork once upstream ships both changes.
+## Third patch: reject unknown MCP parameters
+
+`execute.go` now validates the incoming flat parameter map against the tool's
+flag and positional-argument names before building the command line; the
+subprocess handler in `server.go` and the HTTP handler in `rest.go` do the same.
+Previously
+an unknown key (a typo such as `with_otel` instead of `with-otel`, or
+`binary_nam`) was silently dropped, the command ran with defaults, and the tool
+reported success. It now fails with:
+
+```
+unknown parameter(s) with_otel; accepted parameters: ..., with-otel, ...
+```
+
+The published `inputSchema` already sets `additionalProperties: false`; this
+makes the server enforce the same contract for clients that do not validate it.
+
+Drop this fork once upstream ships all three changes.

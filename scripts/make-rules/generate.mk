@@ -8,8 +8,8 @@ gen.add-copyright: tools.verify.addlicense ## Add copyright headers.
 # Deliberately not `go generate ./...`: the scaffold templates under internal/harness/tpl/
 # carry their own `//go:generate ... wire` directives meant for generated projects. Running
 # them here would rewrite the templates (and `go run -mod=mod` could touch go.mod). Only the
-# two embedded-asset generators belong to this repo.
-gen.generate: ## Regenerate the embedded assets (encrypted templates + RAG corpus).
+# template-archive and RAG generators belong to this repo.
+gen.generate: ## Regenerate the embedded assets (template zip + RAG corpus).
 	@echo "===========> Running go generate"
 	@GOWORK=off $(GO) generate ./internal/harness/tplgen/...
 	@GOWORK=off $(GO) generate ./internal/harness/rag/builtin/...

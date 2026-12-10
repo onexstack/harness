@@ -20,6 +20,7 @@ import (
 	"code.feizaonet.com/ai/harness/internal/harness/helper"
 	"code.feizaonet.com/ai/harness/internal/harness/known"
 	"code.feizaonet.com/ai/harness/internal/harness/types"
+	"code.feizaonet.com/ai/harness/internal/harness/validation"
 )
 
 // QuickstartOptions holds flags and runtime context for the 'create quickstart' command.
@@ -172,11 +173,28 @@ func NewCmdQuickstart(factory cmdutil.Factory, ioStreams genericiooptions.IOStre
 
 // Complete resolves working directory and builds project configuration.
 func (o *QuickstartOptions) Complete(factory cmdutil.Factory, cmd *cobra.Command, args []string) error {
-	o.Force, _ = cmd.Flags().GetBool("force")
+	if cmd != nil {
+		o.Force, _ = cmd.Flags().GetBool("force")
+	}
 
-	// A positional argument overrides the default project name.
+	// A positional argument overrides the default project name. It may be a
+	// relative or absolute path: the generator always receives an absolute
+	// directory, and the project name is the path's base element (an absolute
+	// path used verbatim produced names like "github.com/onexstack//tmp/x").
 	if len(args) == 1 {
-		o.ProjectName = strings.TrimPrefix(args[0], "./")
+		projectPath := strings.TrimPrefix(args[0], "./")
+		abs, err := filepath.Abs(projectPath)
+		if err != nil {
+			return fmt.Errorf("resolve project directory: %w", err)
+		}
+		o.ProjectRootDir = abs
+		o.ProjectName = filepath.Base(abs)
+	} else {
+		wd, err := os.Getwd()
+		if err != nil {
+			return err
+		}
+		o.ProjectRootDir = filepath.Join(wd, o.ProjectName)
 	}
 
 	if o.ModuleName == "" {
@@ -188,16 +206,19 @@ func (o *QuickstartOptions) Complete(factory cmdutil.Factory, cmd *cobra.Command
 		o.metadata.RegistryPrefix = fmt.Sprintf("docker.io/%s", o.ProjectName)
 	}
 
-	wd, err := os.Getwd()
-	if err != nil {
-		return err
-	}
-	o.ProjectRootDir = filepath.Join(wd, o.ProjectName)
 	return nil
 }
 
 // Validate checks required inputs and validates configuration options.
 func (o *QuickstartOptions) Validate(cmd *cobra.Command, args []string) error {
+	if len(o.Kinds) == 0 {
+		return fmt.Errorf("--kinds must not be empty")
+	}
+	for _, kind := range o.Kinds {
+		if err := validation.ValidateKind(kind); err != nil {
+			return err
+		}
+	}
 	return nil
 }
 
@@ -226,7 +247,7 @@ func (o *QuickstartOptions) Run(f cmdutil.Factory, ioStreams genericiooptions.IO
 
 	encodedString := base64.StdEncoding.EncodeToString([]byte(yamlString))
 
-	projectArgs := []string{o.ProjectName, "--config-base64", encodedString, "--show-tips=false"}
+	projectArgs := []string{o.ProjectRootDir, "--config-base64", encodedString, "--show-tips=false"}
 	projectCmd := NewCmdProject(f, ioStreams)
 	if o.Force {
 		addLocalForceFlag(projectCmd)
@@ -288,7 +309,7 @@ func (o *QuickstartOptions) Run(f cmdutil.Factory, ioStreams genericiooptions.IO
 
 	projectOptions := NewProjectOptions(ioStreams)
 	projectOptions.ConfigBase64 = encodedString
-	if err := projectOptions.Complete(f, nil, []string{o.ProjectName}); err != nil {
+	if err := projectOptions.Complete(f, nil, []string{o.ProjectRootDir}); err != nil {
 		return fmt.Errorf("complete project options: %w", err)
 	}
 	projectOptions.PrintGettingStarted()

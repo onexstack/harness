@@ -184,7 +184,7 @@ func mcpCmdSelector() cobrax.CmdSelector {
 	// itself (`chat`) stays available; only its credential commands go.
 	excluded := cobrax.ExcludeCmdsContaining(
 		"harness mcp", "harness upgrade", "harness auth",
-		"harness chat login", "harness chat logout", "harness asset-keyd",
+		"harness chat login", "harness chat logout",
 	)
 
 	return func(cmd *cobra.Command) bool {

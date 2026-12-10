@@ -72,3 +72,66 @@ func TestValidateBinaryName(t *testing.T) {
 		})
 	}
 }
+
+func TestValidateModulePath(t *testing.T) {
+	tests := []struct {
+		name    string
+		path    string
+		wantErr bool
+	}{
+		{name: "typical", path: "github.com/myorg/blog"},
+		{name: "dot in final element", path: "github.com/e2e/qs.single"},
+		{name: "versioned gopkg path", path: "gopkg.in/yaml.v3"},
+		{name: "hyphen and underscore", path: "github.com/my-org/my_svc"},
+		{name: "empty", path: "", wantErr: true},
+		{name: "no domain", path: "myorg/blog", wantErr: true},
+		{name: "no slash", path: "github.com", wantErr: true},
+		{name: "trailing slash", path: "github.com/myorg/", wantErr: true},
+		{name: "trailing dot", path: "github.com/myorg/blog.", wantErr: true},
+		{name: "space", path: "github.com/my org/blog", wantErr: true},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			err := ValidateModulePath(tc.path)
+			if tc.wantErr && err == nil {
+				t.Fatalf("ValidateModulePath(%q) = nil, want error", tc.path)
+			}
+			if !tc.wantErr && err != nil {
+				t.Fatalf("ValidateModulePath(%q) = %v, want nil", tc.path, err)
+			}
+		})
+	}
+}
+
+func TestValidateKind(t *testing.T) {
+	tests := []struct {
+		name    string
+		kind    string
+		wantErr bool
+	}{
+		{name: "single word", kind: "post"},
+		{name: "snake case", kind: "cron_job"},
+		{name: "digits", kind: "post_v2"},
+		{name: "empty", kind: "", wantErr: true},
+		{name: "uppercase", kind: "Post", wantErr: true},
+		{name: "hyphen", kind: "post-comment", wantErr: true},
+		{name: "leading digit", kind: "2fa", wantErr: true},
+		{name: "path traversal", kind: "../../evil", wantErr: true},
+		{name: "slash", kind: "post/comment", wantErr: true},
+		{name: "trailing underscore", kind: "post_", wantErr: true},
+		{name: "space", kind: "post comment", wantErr: true},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			err := ValidateKind(tc.kind)
+			if tc.wantErr && err == nil {
+				t.Fatalf("ValidateKind(%q) = nil, want error", tc.kind)
+			}
+			if !tc.wantErr && err != nil {
+				t.Fatalf("ValidateKind(%q) = %v, want nil", tc.kind, err)
+			}
+		})
+	}
+}

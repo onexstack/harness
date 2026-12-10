@@ -32,19 +32,9 @@ MCP_TIMEOUT="${MCP_TIMEOUT:-120}"
 # tool surface; keep it in $STATE when you want tool output confined.
 MCP_WORKDIR="${MCP_WORKDIR:-$STATE/mcp-work}"
 
-# Build cache: rebuild the template container only when asked. Names are the
+# Build cache: rebuild the template archive only when asked. Names are the
 # binaries in cmd/; this repo has exactly one.
 TPL_GENERATE="${TPL_GENERATE:-0}"
-
-# A key file in the environment wins over the binary's built-in development
-# keys, and a stale one (the ~/.onexai -> ~/.harness rename left one behind on
-# this machine) makes every template and RAG read fail with "cipher: message
-# authentication failed". Driver-built binaries are not release builds, so the
-# built-in keys are the correct source here. Set HARNESS_ASSET_KEYS_STRICT=1 to
-# keep the environment's key file (e.g. when driving a release binary).
-if [ "${HARNESS_ASSET_KEYS_STRICT:-0}" != 1 ]; then
-  unset HARNESS_ASSET_KEYS
-fi
 
 CLI_BIN="$STATE/bin/harness"
 REPORTS="$STATE/reports"
@@ -72,7 +62,7 @@ cmd_build() {
   [ ${#bins[@]} -gt 0 ] || bins=(harness)
 
   if [ "$TPL_GENERATE" = 1 ]; then
-    log "regenerating the template container (TPL_GENERATE=1)"
+    log "regenerating the template archive (TPL_GENERATE=1)"
     ( cd "$REPO_ROOT" && go generate ./internal/harness/tplgen/... )
   fi
 
@@ -444,10 +434,10 @@ names = {t["name"] for t in json.load(open(sys.argv[1]))["result"]["tools"]}
 want_db = sys.argv[2] == "1"
 required = ["version", "options", "create", "create_webserver", "create_api",
             "create_quickstart", "convention_overview", "convention_check",
-            # These three come from the embedded convention catalog. When the
-            # asset container cannot be decrypted the server still starts, but
-            # the catalog silently collapses to a handful of tools -- the
-            # inventory check is what catches that.
+            # These three come from the embedded convention catalog. A stale
+            # template archive leaves the server running but the catalog
+            # silently collapses to a handful of tools -- the inventory check
+            # is what catches that.
             "convention_coding", "convention_error-return", "convention_architecture",
             "cleanup-zombies", "sysload"]
 if want_db:
@@ -610,25 +600,11 @@ cmd_verify() {
 
 need_bin_cmd() { command -v "$1" >/dev/null 2>&1 || die "$1 not found in PATH"; }
 
-# run_create ARGS... — run the CLI, retrying once with the built-in development
-# keys when $HARNESS_ASSET_KEYS cannot decrypt the template container. A stale
-# key file is the most common local failure ("cipher: message authentication
-# failed"), and the fallback cannot widen access: decryption had already
-# failed, so it reveals nothing a working key would not.
+# run_create ARGS... — run the CLI and surface its stderr on failure.
 run_create() {
   local err="$REPORTS/create.err"
   mkdir -p "$REPORTS"
   if "$@" 2>"$err"; then return 0; fi
-  if grep -q 'decrypt manifest' "$err" 2>/dev/null; then
-    log "WARN \$HARNESS_ASSET_KEYS cannot decrypt the template container; using built-in development keys"
-    # Unset and restore in this shell: `env -u ... "$@"` cannot run a shell
-    # function, and the caller may pass timeout_cmd.
-    local saved="${HARNESS_ASSET_KEYS:-}" rc=0
-    unset HARNESS_ASSET_KEYS
-    "$@" || rc=$?
-    [ -z "$saved" ] || export HARNESS_ASSET_KEYS="$saved"
-    return $rc
-  fi
   cat "$err" >&2
   return 1
 }
@@ -687,19 +663,6 @@ cmd_doctor() {
   check command -v curl
   check command -v lsof
 
-  if [ -n "${HARNESS_ASSET_KEYS:-}" ]; then
-    if [ -f "$HARNESS_ASSET_KEYS" ]; then
-      log "ok   HARNESS_ASSET_KEYS -> $HARNESS_ASSET_KEYS"
-    else
-      # A stale path here is the #1 cause of "asset: decrypt manifest: cipher:
-      # message authentication failed" on create.
-      log "WARN HARNESS_ASSET_KEYS points at a missing file ($HARNESS_ASSET_KEYS)"
-      log "     unset it to use the binary's built-in development keys"
-    fi
-  else
-    log "ok   HARNESS_ASSET_KEYS unset (built-in development keys)"
-  fi
-
   if [ -f "$HOME/.harness/harness.yaml" ]; then
     log "ok   ~/.harness/harness.yaml"
   else
@@ -715,15 +678,9 @@ cmd_doctor() {
   local tmp="$E2E_ROOT/doctor-$$"
   rm -rf "$tmp"
   if timeout_cmd 120 "$CLI_BIN" create clitool "$tmp" --binary-name doctor-cli >/dev/null 2>&1; then
-    log "ok   template container decrypts (create clitool)"
+    log "ok   template archive reads (create clitool)"
   else
-    if [ -n "${HARNESS_ASSET_KEYS:-}" ]; then
-      log "FAIL template container does not decrypt with \$HARNESS_ASSET_KEYS"
-      log "     the key file is stale — unset HARNESS_ASSET_KEYS (built-in dev keys)"
-      log "     or regenerate the keys with: go generate ./internal/harness/tplgen/..."
-    else
-      log "FAIL template container does not decrypt — run: go generate ./internal/harness/tplgen/..."
-    fi
+    log "FAIL template archive does not read — run: make generate (or go generate ./internal/harness/tplgen/...)"
     problems=$((problems+1))
   fi
   rm -rf "$tmp"
@@ -737,7 +694,7 @@ usage() {
   cat <<EOF
 usage: $0 <command> [args]
 
-  doctor                     check tools, asset keys, config, template decrypt
+  doctor                     check tools, config, template archive
   build [BINS...]            make build (default: harness); TPL_GENERATE=1 regenerates tpl
   help-matrix                run --help on every command in the tree
   cli <args...>              run the harness binary

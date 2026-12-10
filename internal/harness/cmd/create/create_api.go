@@ -19,6 +19,7 @@ import (
 	"code.feizaonet.com/ai/harness/internal/harness/spec"
 	"code.feizaonet.com/ai/harness/internal/harness/spec/openapi"
 	"code.feizaonet.com/ai/harness/internal/harness/types"
+	"code.feizaonet.com/ai/harness/internal/harness/validation"
 )
 
 // APIOptions holds flags and runtime context for the 'create api' command.
@@ -130,6 +131,13 @@ func (o *APIOptions) Complete(factory cmdutil.Factory, cmd *cobra.Command, args 
 
 	o.Project = proj
 
+	// Reject the mutually exclusive combination before touching the spec file:
+	// otherwise a missing spec path masks the real mistake ("--kinds and
+	// --openapi-spec are mutually exclusive") with "no such file".
+	if o.OpenAPISpec != "" && cmd.Flags().Changed("kinds") {
+		return fmt.Errorf("--kinds and --openapi-spec are mutually exclusive; specify exactly one source")
+	}
+
 	// Parse the OpenAPI spec eagerly so failures surface before any generation.
 	if o.OpenAPISpec != "" {
 		s, err := openapi.Parse(o.OpenAPISpec)
@@ -155,8 +163,16 @@ func (o *APIOptions) Validate(cmd *cobra.Command, args []string) error {
 	if !kindsSet && !specSet {
 		return fmt.Errorf("either --kinds or --openapi-spec must be provided")
 	}
+	if kindsSet && len(o.Kinds) == 0 {
+		return fmt.Errorf("--kinds must not be empty")
+	}
 	if o.Spec != nil && len(o.Spec.Resources) == 0 {
 		return fmt.Errorf("openapi spec contains no resources")
+	}
+	for _, kind := range o.Kinds {
+		if err := validation.ValidateKind(kind); err != nil {
+			return err
+		}
 	}
 	ws := o.Project.FindWebServer(o.BinaryName)
 	if ws == nil {

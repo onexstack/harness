@@ -17,6 +17,7 @@ import (
 	"code.feizaonet.com/ai/harness/internal/harness/helper"
 	"code.feizaonet.com/ai/harness/internal/harness/known"
 	"code.feizaonet.com/ai/harness/internal/harness/types"
+	"code.feizaonet.com/ai/harness/internal/harness/validation"
 )
 
 // MQOptions holds flags and runtime context for the 'create mq' command.
@@ -124,6 +125,11 @@ func (o *MQOptions) Complete(factory cmdutil.Factory, cmd *cobra.Command, args [
 func (o *MQOptions) Validate(cmd *cobra.Command, args []string) error {
 	if len(o.Kinds) == 0 {
 		return fmt.Errorf("at least one kind/topic must be provided via --kinds")
+	}
+	for _, kind := range o.Kinds {
+		if err := validation.ValidateKind(kind); err != nil {
+			return err
+		}
 	}
 	mq := o.Project.FindMQServer(o.BinaryName)
 	if mq == nil {

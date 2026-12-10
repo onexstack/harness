@@ -117,6 +117,27 @@ func (ws *WebServer) HasGRPCSDK() bool {
 	return ws.SDKType == known.SDKTypeGRPC || ws.SDKType == known.SDKTypeBoth
 }
 
+// NeedsGRPCStubs reports whether the generated server registers the protobuf
+// gRPC service (v1.Register<X>Server / <X>_ServiceDesc), so `--go-grpc_out`
+// must run regardless of which client SDK --sdk-type selected.
+//
+// The gRPC-based frameworks all register the service; the HTTP-only ones do
+// not. `--web-framework grpc --sdk-type rest` is a supported combination
+// (gRPC transport, REST client), and without this predicate it generated a
+// server referring to undefined gRPC symbols.
+func (ws *WebServer) NeedsGRPCStubs() bool {
+	switch ws.WebFramework {
+	case known.WebFrameworkGRPC,
+		known.WebFrameworkGRPCGateway,
+		known.WebFrameworkKratos,
+		known.WebFrameworkKitex,
+		known.WebFrameworkGoZero,
+		known.WebFrameworkOneXMesh:
+		return true
+	}
+	return ws.HasGRPCSDK()
+}
+
 // HasRESTSDK reports whether this service generates a REST SDK.
 func (ws *WebServer) HasRESTSDK() bool {
 	return ws.SDKType == known.SDKTypeREST || ws.SDKType == known.SDKTypeBoth

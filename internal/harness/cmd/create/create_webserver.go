@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 
 	"github.com/enescakir/emoji"
@@ -50,7 +51,7 @@ type WebServerOptions struct {
 }
 
 var (
-	webserverLongDesc = templates.LongDesc(`
+	webserverLongDesc = templates.LongDesc(fmt.Sprintf(`
 		Create a backend REST API / web server project. This is the PRIMARY
 		command for building web applications and API services.
 
@@ -76,12 +77,18 @@ var (
 		The generated project is identical in structure to one created by
 		"harness create project --config <yaml>" with only webServers defined.
 
-		Available storage types: mariadb, memory, mysql, postgresql, sqlite.
-		Available web frameworks: gin (default), echo, fiber, go-zero, grpc, grpc-gateway, hertz, iris, kitex, kratos.
-		Available sdk types: grpc, rest, both (default is inferred from the web framework).
-		Available service registries: none, polaris.
-		Available deployment methods: docker, kubernetes, systemd.
-	`)
+		Available storage types: %s.
+		Available web frameworks (default gin): %s.
+		Available sdk types: %s (default is inferred from the web framework).
+		Available service registries: %s.
+		Available deployment methods: %s.
+	`,
+		sortedJoin(known.AvailableStorageTypes.UnsortedList()),
+		sortedJoin(known.AvailableWebFrameworks.UnsortedList()),
+		sortedJoin(known.AvailableSDKTypes.UnsortedList()),
+		sortedJoin(known.AvailableServiceRegistry.UnsortedList()),
+		sortedJoin(known.AvailableDeploymentModes.UnsortedList()),
+	))
 
 	webserverExamples = templates.Examples(`
 		# Create a webserver project with gin framework and memory storage
@@ -158,11 +165,13 @@ func NewCmdWebServer(f cmdutil.Factory, ioStreams genericiooptions.IOStreams) *c
 	cmd.Flags().StringVar(&o.BinaryName, "binary-name", o.BinaryName,
 		"REQUIRED. Target binary name for the web server (e.g., mb-apiserver). Corresponds to WebServer.binaryName.")
 	cmd.Flags().StringVar(&o.WebFramework, "web-framework", o.WebFramework,
-		"Web framework to use. Corresponds to WebServer.webFramework. Defaults to gin. Supported: gin (default), echo, fiber, go-zero, grpc, grpc-gateway, hertz, iris, kitex, kratos.")
+		"Web framework to use. Corresponds to WebServer.webFramework. Defaults to gin. Supported: "+
+			sortedJoin(known.AvailableWebFrameworks.UnsortedList())+".")
 	cmd.Flags().StringVar(&o.GRPCServiceName, "grpc-service-name", o.GRPCServiceName,
 		"gRPC service name (only effective when web-framework is grpc or grpc-gateway). Corresponds to WebServer.grpcServiceName.")
 	cmd.Flags().StringVar(&o.StorageType, "storage-type", o.StorageType,
-		"Storage backend type. Corresponds to WebServer.storageType. Supported: etcd, mariadb, memory, mongo, mysql, postgresql, redis, sqlite.")
+		"Storage backend type. Corresponds to WebServer.storageType. Supported: "+
+			sortedJoin(known.AvailableStorageTypes.UnsortedList())+".")
 	cmd.Flags().BoolVar(&o.WithHealthz, "with-healthz", o.WithHealthz,
 		"Include a health check endpoint (/healthz). Corresponds to WebServer.withHealthz.")
 	cmd.Flags().BoolVar(&o.WithUser, "with-user", o.WithUser,
@@ -174,7 +183,8 @@ func NewCmdWebServer(f cmdutil.Factory, ioStreams genericiooptions.IOStreams) *c
 	cmd.Flags().BoolVar(&o.WithPreloader, "with-preloader", o.WithPreloader,
 		"Enable data preloading on startup. Corresponds to WebServer.withPreloader.")
 	cmd.Flags().StringVar(&o.ServiceRegistry, "service-registry", o.ServiceRegistry,
-		"Service registry type for discovery. Corresponds to WebServer.serviceRegistry. Supported: consul, eureka, nacos, none, polaris.")
+		"Service registry type for discovery. Corresponds to WebServer.serviceRegistry. Supported: "+
+			sortedJoin(known.AvailableServiceRegistry.UnsortedList())+".")
 	cmd.Flags().StringVar(&o.AppFramework, "app-framework", o.AppFramework,
 		"App entry-point framework. Corresponds to WebServer.appFramework. Supported: onex (pkg/app framework, default), cobra (raw cobra command).")
 	cmd.Flags().StringVar(&o.SDKType, "sdk-type", o.SDKType,
@@ -292,7 +302,7 @@ func (o *WebServerOptions) Validate(_ *cobra.Command, _ []string) error {
 	}
 
 	// Validate metadata
-	return validateMetadata(o.project.Metadata)
+	return validateProject(o.project)
 }
 
 // Run generates project files and prints next steps.
@@ -379,4 +389,11 @@ func (o *WebServerOptions) PrintGettingStarted() {
 	}
 
 	PrintClosingTips(o.project.M.ProjectName)
+}
+
+// sortedJoin renders a validation set as a stable, comma-separated list for
+// help text, so the documented values cannot drift from the accepted ones.
+func sortedJoin(values []string) string {
+	slices.Sort(values)
+	return strings.Join(values, ", ")
 }

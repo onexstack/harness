@@ -17,6 +17,7 @@ import (
 	"code.feizaonet.com/ai/harness/internal/harness/helper"
 	"code.feizaonet.com/ai/harness/internal/harness/known"
 	"code.feizaonet.com/ai/harness/internal/harness/types"
+	"code.feizaonet.com/ai/harness/internal/harness/validation"
 )
 
 // MCPOptions holds flags and runtime context for the 'create mcp' command.
@@ -124,6 +125,11 @@ func (o *MCPOptions) Complete(factory cmdutil.Factory, cmd *cobra.Command, args 
 func (o *MCPOptions) Validate(cmd *cobra.Command, args []string) error {
 	if len(o.Kinds) == 0 {
 		return fmt.Errorf("at least one namespace kind must be provided via --kinds")
+	}
+	for _, kind := range o.Kinds {
+		if err := validation.ValidateKind(kind); err != nil {
+			return err
+		}
 	}
 	mcp := o.Project.FindMCPServer(o.BinaryName)
 	if mcp == nil {

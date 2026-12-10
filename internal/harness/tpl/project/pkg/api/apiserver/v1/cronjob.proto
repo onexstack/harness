@@ -4,7 +4,7 @@ syntax = "proto3"; // Specifies the syntax version used in this file.
 package {{$D.Name}}.{{.M.APIVersion}};
 
 import "google/protobuf/timestamp.proto"; // Importing Google's timestamp type for date/time fields.
-import "jobserver/{{.M.APIVersion}}/job.proto";
+import "pkg/api/jobserver/{{.M.APIVersion}}/job.proto";
 
 // Specifies the Go package for generated code.
 option go_package = "{{.M.ModuleName}}/pkg/api/{{$D.Name}}/{{.M.APIVersion}};{{.M.APIVersion}}";

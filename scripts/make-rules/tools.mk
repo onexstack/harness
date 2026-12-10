@@ -2,7 +2,7 @@
 # Makefile for tools
 #
 
-TOOLS ?= golangci-lint goimports addlicense garble
+TOOLS ?= golangci-lint goimports addlicense
 
 tools.verify: $(addprefix tools.verify., $(TOOLS))
 
@@ -26,11 +26,6 @@ install.goimports:
 install.addlicense:
 	@$(GO) install github.com/onexstack/addlicense@v0.0.3
 
-# Pinned because garble tracks Go toolchain internals; bump it together with
-# the Go version after verifying a release build.
-install.garble:
-	@$(GO) install mvdan.cc/garble@v0.18.0
-
 # Phony targets (prevent conflicts between files and target names)
 .PHONY: tools.verify tools.install tools.install.% tools.verify.% \
-	install.golangci-lint install.goimports install.addlicense install.garble
+	install.golangci-lint install.goimports install.addlicense

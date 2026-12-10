@@ -1,0 +1,124 @@
+# harness MCP server over Streamable HTTP.
+#
+# 单副本 + Recreate：每个工具调用会在 --workdir 下写脚手架，多副本会把同一次
+# 多步工作流拆到不同 Pod。Pod 重启后 /data 内容丢失，属预期（产物需自行取回）。
+#
+# 没有健康端点（除 /mcp 外全 404），因此探针只能用 tcpSocket。
+# 启动时先过平台配额闸门（fail-closed），冷启动可能十几秒，故加 startupProbe。
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: harness-mcp
+  namespace: infra-ai
+  labels:
+    app: harness-mcp
+    app.kubernetes.io/name: harness-mcp
+    app.kubernetes.io/part-of: harness
+spec:
+  replicas: 1
+  revisionHistoryLimit: 3
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: harness-mcp
+  template:
+    metadata:
+      labels:
+        app: harness-mcp
+    spec:
+      imagePullSecrets:
+      - name: ccr-credential
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+          - preference:
+              matchExpressions:
+              - key: governance.zke.feizaonet.com/env
+                operator: In
+                values:
+                - prod
+            weight: 100
+      containers:
+      - name: harness-mcp
+        image: ccr.ccs.tencentyun.com/feizaonet/harness:v0.0.0-20261204T012729Z-2dfdbd0
+        imagePullPolicy: IfNotPresent
+        command:
+        - /app/harness
+        args:
+        - mcp
+        - --mcp-transport
+        - streamable-http
+        - --addr
+        - :8090
+        - --workdir
+        - /data
+        - --mcp-insecure
+        env:
+        - name: HOME
+          value: /data
+        - name: TMPDIR
+          value: /tmp
+        - name: HARNESS_USER_ACCESS_KEY
+          valueFrom:
+            secretKeyRef:
+              name: harness-mcp-secret
+              key: HARNESS_USER_ACCESS_KEY
+        - name: HARNESS_USER_SECRET_KEY
+          valueFrom:
+            secretKeyRef:
+              name: harness-mcp-secret
+              key: HARNESS_USER_SECRET_KEY
+        ports:
+        - name: http
+          containerPort: 8090
+          protocol: TCP
+        resources:
+          requests:
+            cpu: 250m
+            memory: 256Mi
+          limits:
+            cpu: "1"
+            memory: 1Gi
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+            - ALL
+        startupProbe:
+          tcpSocket:
+            port: http
+          periodSeconds: 2
+          failureThreshold: 30
+        readinessProbe:
+          tcpSocket:
+            port: http
+          periodSeconds: 10
+          failureThreshold: 3
+        livenessProbe:
+          tcpSocket:
+            port: http
+          periodSeconds: 20
+          failureThreshold: 3
+        volumeMounts:
+        - name: data
+          mountPath: /data
+        - name: tmp
+          mountPath: /tmp
+      volumes:
+      - name: data
+        emptyDir:
+          sizeLimit: 2Gi
+      - name: tmp
+        emptyDir:
+          sizeLimit: 256Mi
+      terminationGracePeriodSeconds: 20

@@ -2,7 +2,7 @@
 // Use of this source code is governed by a MIT style
 // license that can be found in the LICENSE file.
 
-package asset_test
+package tplgen_test
 
 import (
 	"crypto/sha256"
@@ -15,8 +15,8 @@ import (
 )
 
 // TestDumpTemplateFS writes a stable inventory of the embedded template
-// filesystem when HARNESS_FSDUMP names an output file. It lives here, not in
-// the tpl package, so the test file itself is not embedded in the container.
+// filesystem when HARNESS_FSDUMP names an output file. It lives in an external
+// test package so the test file itself never enters the archive.
 func TestDumpTemplateFS(t *testing.T) {
 	out := os.Getenv("HARNESS_FSDUMP")
 	if out == "" {

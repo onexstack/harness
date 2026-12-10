@@ -163,7 +163,7 @@ func (o *ControllerManagerOptions) Validate(_ *cobra.Command, _ []string) error 
 	if o.Domain == "" {
 		return fmt.Errorf("--domain must not be empty")
 	}
-	return validateMetadata(o.project.Metadata)
+	return validateProject(o.project)
 }
 
 // Run generates project files and prints next steps.

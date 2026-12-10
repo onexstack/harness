@@ -17,6 +17,7 @@ import (
 	"code.feizaonet.com/ai/harness/internal/harness/helper"
 	"code.feizaonet.com/ai/harness/internal/harness/known"
 	"code.feizaonet.com/ai/harness/internal/harness/types"
+	"code.feizaonet.com/ai/harness/internal/harness/validation"
 )
 
 // JobOptions holds flags and runtime context for the 'create job' command.
@@ -150,6 +151,11 @@ func (o *JobOptions) Complete(factory cmdutil.Factory, cmd *cobra.Command, args 
 func (o *JobOptions) Validate(cmd *cobra.Command, args []string) error {
 	if len(o.Kinds) == 0 {
 		return fmt.Errorf("at least one kind must be provided via --kinds")
+	}
+	for _, kind := range o.Kinds {
+		if err := validation.ValidateKind(kind); err != nil {
+			return err
+		}
 	}
 	job := o.Project.FindJobServer(o.BinaryName)
 	if job == nil {

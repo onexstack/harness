@@ -1,0 +1,18 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: harness-mcp
+  namespace: infra-ai
+  labels:
+    app: harness-mcp
+    app.kubernetes.io/name: harness-mcp
+    app.kubernetes.io/part-of: harness
+spec:
+  type: ClusterIP
+  selector:
+    app: harness-mcp
+  ports:
+  - name: http
+    port: 8090
+    targetPort: http
+    protocol: TCP

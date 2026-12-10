@@ -27,7 +27,9 @@ func (fm *FileManager) AddNewGRPCMethod(ws *types.WebServer) error {
 	kind, grpcServiceName := ws.R.SingularName, ws.GRPCServiceName
 
 	filePath := ws.Proj.Join(ws.APIDir(), ws.Name+".proto")
-	importPath := filepath.Join(ws.Name, ws.Proj.M.APIVersion, ws.R.SingularLower+".proto")
+	// Protos are compiled with PROJ_ROOT_DIR as the proto path, so imports are
+	// rooted at the module: pkg/api/<component>/<version>/<kind>.proto.
+	importPath := filepath.Join("pkg", "api", ws.Name, ws.Proj.M.APIVersion, ws.R.SingularLower+".proto")
 
 	b, err := os.ReadFile(filePath)
 	if err != nil {

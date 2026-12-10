@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
-# Verify that internal/harness/tplgen/assets.bin is current.
+# Verify that internal/harness/tplgen/assets.zip is current.
 #
-# The generator is deterministic for identical input and development keys, so a
-# stale container means template files changed without running `make generate`.
+# The generator is deterministic for identical input and toolchain, so a stale
+# archive means template files changed without running `make generate`.
+# Regenerate and verify with the Go version recorded in go.mod: compress/flate
+# output is not guaranteed to be byte-identical across Go releases.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -12,15 +14,11 @@ tmp="$(mktemp -d)"
 cleanup() { rm -rf "$tmp"; }
 trap cleanup EXIT
 
-go run gen.go -out "$tmp/assets.bin" -go-out "$tmp/assets_gen.go" >/dev/null
+GOWORK=off CGO_ENABLED=0 go run gen.go -tpl ../tpl -out "$tmp/assets.zip" >/dev/null
 
-if ! cmp -s assets.bin "$tmp/assets.bin"; then
-	echo "assets.bin is stale: run 'make generate'" >&2
-	exit 1
-fi
-if ! cmp -s assets_gen.go "$tmp/assets_gen.go"; then
-	echo "assets_gen.go is stale: run 'make generate'" >&2
+if ! cmp -s assets.zip "$tmp/assets.zip"; then
+	echo "assets.zip is stale: run 'make generate'" >&2
 	exit 1
 fi
 
-echo "encrypted template container is up to date"
+echo "template archive is up to date"

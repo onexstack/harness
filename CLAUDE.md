@@ -15,7 +15,7 @@
 ## 架构
 - CLI：`cmd/harness/main.go` → `internal/harness/cmd/cmd.go`（`NewDefaultharnessCommand`）
   - `internal/harness/{cmd,tpl,types,validation,semver,rag,prd,shell,chat,file,helper}`
-  - 模板 `tpl/` 经加密容器嵌入（`tplgen/assets.bin` + `//go:embed`），通过 `tpl.FS` 访问
+  - 模板 `tpl/` 经确定性 zip 嵌入（`tplgen/assets.zip` + `//go:embed`），通过 `tpl.FS` 访问
 - 服务端（每服务一套 Clean Architecture，Wire 注入）：
   `internal/<svc>/{handler,biz,store,model}` + `server.go`（`NewServer`）、`wire.go`/`wire_gen.go`
   - 依赖方向 handler → biz → store；biz 定义接口，store 实现
@@ -35,7 +35,7 @@
 - 强制：复用 onexstack 包（`harness convention onexstack-reuse`）
 
 ## Token Guardrails
-- 禁读：`internal/harness/tplgen/assets.bin`、`internal/harness/rag/builtin/vectors_gen.go`、`*.pb.go`、`go.sum`
+- 禁读：`internal/harness/tplgen/assets.zip`、`internal/harness/rag/builtin/vectors_gen.go`、`*.pb.go`、`go.sum`
 - 规范按需加载：只调当前任务相关的单个 `convention_*`（合计约 440 KB，禁批量）
 - 精简表达，探索输出管道过滤（`| grep`、`| head -n 20`）
 
@@ -54,7 +54,9 @@
 - **onexstack 不得低于 `v1.0.5`**。
   v1.0.4 的 `pkg/options/nacos_options.go` 把 `nacos-sdk-go` v1 的 client 传给 kratos nacos registry，而当前 registry 已改用 `nacos-sdk-go/v2`，会报 `missing method BatchRegisterInstance`。v1.0.5 已按 v2 迁移（见该仓库 `fix(options): port the nacos registry to nacos-sdk-go/v2`）。
 - **`github.com/feizaonet/cobrax` 用 `third_party/cobrax` 覆盖**（`go.mod` 里的 `replace`）。
-  v0.0.1 的 `redirect_unix.go` 用了 `syscall.Dup2`，而 linux/arm64 没有这个符号，`make build.multiarch` 会在 `linux_arm64` 上失败；`execute.go` 还会丢弃布尔 `false`，导致 MCP 无法关闭默认开启的开关。fork 修这两处（前者改用 `golang.org/x/sys/unix`，后者显式传 `--flag=false`）。上游发版修复后删掉这条 `replace`，详见 `third_party/cobrax/LOCAL-PATCH.md`。
+  v0.0.1 的 `redirect_unix.go` 用了 `syscall.Dup2`，而 linux/arm64 没有这个符号，`make build.multiarch` 会在 `linux_arm64` 上失败；`execute.go` 还会丢弃布尔 `false`，导致 MCP 无法关闭默认开启的开关；
+  并且会静默忽略未知参数（拼错 `with_otel` 就按默认值执行）。fork 修这三处（改用 `golang.org/x/sys/unix`、显式传 `--flag=false`、校验未知参数）。
+  上游发版修复后删掉这条 `replace`，详见 `third_party/cobrax/LOCAL-PATCH.md`。
 
 ## 注意事项
 - 请用中文回答

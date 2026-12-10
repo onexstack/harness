@@ -22,16 +22,9 @@ import (
 	"k8s.io/kubectl/pkg/cmd/util"
 
 	"code.feizaonet.com/ai/harness/internal/harness/cmd"
-	"code.feizaonet.com/ai/harness/internal/harness/securemem"
 )
 
 func main() {
-	// Boot before the command tree exists so --help, --version and plugin
-	// dispatch are covered too. Development builds make this a no-op.
-	if err := securemem.Boot(); err != nil {
-		util.CheckErr(err)
-	}
-
 	command := cmd.NewDefaultHarnessCommand()
 	if err := cli.RunNoErrOutput(command); err != nil {
 		// Pretty-print the error and exit with an error.

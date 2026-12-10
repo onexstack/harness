@@ -230,7 +230,7 @@ func (o *OperatorAPIOptions) RerenderWiring(op *types.Operator) error {
 			// them so the operator builds right after adding a kind.
 			filepath.Join("pkg/apis", c.Group, c.Version, "zz_generated.deepcopy.go"):   "/project/declserver-crd/deepcopy.go",
 			filepath.Join("pkg/apis", c.Group, c.Version, "zz_generated.conversion.go"): "/project/declserver-crd/conversion.go",
-			filepath.Join("pkg/apis", c.Group, "zz_generated.deepcopy.go"):               "/project/declserver-crd/internal_deepcopy.go",
+			filepath.Join("pkg/apis", c.Group, "zz_generated.deepcopy.go"):              "/project/declserver-crd/internal_deepcopy.go",
 		}
 		if err := helper.RenderTemplate(fmForce, groupPairs, helper.GetTemplateFuncMap(), &types.TemplateData{
 			Project: o.Project,

@@ -18,7 +18,6 @@ import (
 	"k8s.io/cli-runtime/pkg/genericiooptions"
 
 	cmdutil "code.feizaonet.com/ai/harness/internal/harness/cmd/util"
-	"code.feizaonet.com/ai/harness/internal/harness/securemem"
 	"github.com/onexstack/onexstack/pkg/version"
 )
 
@@ -27,9 +26,6 @@ const currentModule = "code.feizaonet.com/ai/harness"
 // Version is a struct for version information.
 type Version struct {
 	ClientVersion *version.Info `json:"clientVersion,omitempty" yaml:"clientVersion,omitempty"`
-	// Security reports "release" or "dev". A release artifact built without
-	// -tags release shows "dev" instead of silently running unprotected.
-	Security string `json:"security,omitempty" yaml:"security,omitempty"`
 }
 
 var versionExample = templates.Examples(`
@@ -100,7 +96,6 @@ func (o *Options) Run() error {
 		clientVersion = version.GetFromDebugInfo(currentModule)
 	}
 	versionInfo.ClientVersion = &clientVersion
-	versionInfo.Security = securemem.SecurityMode()
 
 	switch o.Output {
 	case "":
@@ -108,7 +103,6 @@ func (o *Options) Run() error {
 			fmt.Fprintf(o.Out, "%s\n", clientVersion.String())
 		} else {
 			fmt.Fprintf(o.Out, "Client Version: %s\n", clientVersion.ToJSON())
-			fmt.Fprintf(o.Out, "Security: %s\n", versionInfo.Security)
 		}
 	case "yaml":
 		marshaled, err := yaml.Marshal(&versionInfo)

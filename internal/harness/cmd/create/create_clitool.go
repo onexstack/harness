@@ -156,7 +156,7 @@ func (o *CLIToolOptions) Validate(_ *cobra.Command, _ []string) error {
 	if o.BinaryName == "" {
 		return fmt.Errorf("--binary-name is required; it specifies the CLI tool binary name (e.g., mbctl)")
 	}
-	return validateMetadata(o.project.Metadata)
+	return validateProject(o.project)
 }
 
 // Run generates project files and prints next steps.

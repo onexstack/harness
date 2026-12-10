@@ -3,7 +3,7 @@
 # Use of this source code is governed by a MIT style
 # license that can be found in the LICENSE file.
 
-# Regenerate the embedded asset container, build the harness CLI for every
+# Regenerate the embedded template archive, build the harness CLI for every
 # arch, package each binary (one directory per platform, tarred with its
 # directory as prefix), then publish the tarballs to Tencent COS:
 #
@@ -179,9 +179,9 @@ upload() { # $1 = local file, $2 = object key
 
 # --- clean-machine smoke test ------------------------------------------------
 #
-# A new machine has no HARNESS_ASSET_* variables and no ~/.harness key file, so
-# the artifact must work under `env -i` with an empty HOME. `ide init` is the
-# lightest command that decrypts the template container, needs no login, and
+# The artifact must work under `env -i` with an empty HOME: templates are
+# embedded as a plain zip, so no key or environment setup is involved. `ide init`
+# is the lightest command that reads the template archive, needs no login, and
 # writes only into the working directory.
 
 smoke_test() { # $1 = tarball, $2 = directory name inside it
@@ -217,16 +217,13 @@ verify_published() { # $1 = object key, $2 = directory name in the tarball
 
 if (( ! SKIP_BUILD )); then
   if (( GENERATE )); then
-    log "regenerating encrypted template assets"
+    log "regenerating embedded template archive"
     run make -C "$PROJ_ROOT" generate
   fi
   log "building harness for all platforms"
-  # Shipped artifacts must carry runtime hardening and debugger detection, and
-  # they must decrypt their own container after download: build.public compiles
-  # the deterministic template keys, because `make generate` encrypted the
-  # container with them. build.multiarch.public also verifies/installs garble;
-  # PLATFORMS keeps the build to the four published targets.
-  run make -C "$PROJ_ROOT" build.multiarch.public BINS=harness PLATFORMS="$PLATFORMS"
+  # STRIP=1 drops the symbol table for the shipped artifacts. PLATFORMS keeps
+  # the build to the four published targets.
+  run make -C "$PROJ_ROOT" build.multiarch STRIP=1 BINS=harness PLATFORMS="$PLATFORMS"
 fi
 
 # --- package + upload --------------------------------------------------------
@@ -245,20 +242,6 @@ for platform in $PLATFORMS; do
   tarball="$PLATFORMS_DIR/$name.tar.gz"
 
   [[ -f "$bin" ]] || die "missing $bin (run without --skip-build?)"
-
-  # A published artifact must decrypt the container it embeds with no key
-  # configuration. --skip-build repackages whatever is in _output, which may be
-  # a private release build; catch that here for the host platform (the other
-  # targets cannot be executed locally).
-  if [[ "$platform" == "$HOST_PLATFORM" ]]; then
-    probe="$(mktemp -d)"
-    if ! (cd "$probe" && env -u HARNESS_ASSET_KEYS -u HARNESS_ASSET_KEY_ENDPOINT \
-      "$bin" ide init --ide=claude >/dev/null 2>&1); then
-      rm -rf "$probe"
-      die "$bin cannot read templates without asset keys; rebuild with 'make build.multiarch.public'"
-    fi
-    rm -rf "$probe"
-  fi
 
   log "packaging $name"
   run rm -rf "$stage"

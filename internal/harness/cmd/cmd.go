@@ -31,7 +31,6 @@ import (
 	"k8s.io/kubectl/pkg/util/term"
 
 	_ "code.feizaonet.com/ai/harness/internal/harness/cmd/ai"
-	"code.feizaonet.com/ai/harness/internal/harness/cmd/assetkeyd"
 	"code.feizaonet.com/ai/harness/internal/harness/cmd/cleanupzombies"
 	"code.feizaonet.com/ai/harness/internal/harness/cmd/completion"
 	"code.feizaonet.com/ai/harness/internal/harness/cmd/compose"
@@ -40,12 +39,12 @@ import (
 	"code.feizaonet.com/ai/harness/internal/harness/cmd/ide"
 	"code.feizaonet.com/ai/harness/internal/harness/cmd/mcp"
 	"code.feizaonet.com/ai/harness/internal/harness/cmd/options"
+	"code.feizaonet.com/ai/harness/internal/harness/cmd/standard"
 	"code.feizaonet.com/ai/harness/internal/harness/cmd/sysload"
 	"code.feizaonet.com/ai/harness/internal/harness/cmd/upgrade"
 	cmdutil "code.feizaonet.com/ai/harness/internal/harness/cmd/util"
 	"code.feizaonet.com/ai/harness/internal/harness/cmd/version"
 	"code.feizaonet.com/ai/harness/internal/harness/helper"
-	"code.feizaonet.com/ai/harness/internal/harness/securemem"
 	clioptions "code.feizaonet.com/ai/harness/internal/harness/util/options"
 )
 
@@ -158,17 +157,10 @@ func NewHarnessCommand(o HarnessOptions) *cobra.Command {
 		// Hook before and after Run initialize and write profiles to disk,
 		// respectively.
 		PersistentPreRunE: func(cmd *cobra.Command, args []string) error {
-			// Defense in depth: main already called Boot, but a subcommand can
-			// override this hook, so every command that reaches cobra checks
-			// again before doing any asset work.
-			if err := securemem.AssertNotDebugged(); err != nil {
-				return err
-			}
-
 			// --version is hidden from the flag list but still the shortest way
-			// for a script to ask. The build's static version is empty outside a
-			// release, so the debug-info fallback is what makes this print
-			// anything at all — the same pair `harness version` uses.
+			// for a script to ask. The build's static version is empty for
+			// `go build`/`go install`, so the debug-info fallback is what makes
+			// this print anything at all — the same pair `harness version` uses.
 			if printVersion {
 				info := onexversion.Get()
 				if info.GitVersion == "" {
@@ -343,9 +335,9 @@ func NewHarnessCommand(o HarnessOptions) *cobra.Command {
 			},
 		},
 		{
-			Message:  "Standard Commands (IT Governance):",
+			Message: "Standard Commands (IT Governance):",
 			Commands: []*cobra.Command{
-				// standard.NewCmdStandard(f, o.IOStreams),
+				standard.NewCmdStandard(f, o.IOStreams),
 			},
 		},
 		{
@@ -394,8 +386,6 @@ func NewHarnessCommand(o HarnessOptions) *cobra.Command {
 	//cmds.AddCommand(plugin.NewCmdPlugin(o.IOStreams))
 	cmds.AddCommand(version.NewCmdVersion(f, o.IOStreams))
 	cmds.AddCommand(options.NewCmdOptions(o.IOStreams.Out))
-	// Hidden: the local asset key service for release testing.
-	cmds.AddCommand(assetkeyd.NewCmdAssetKeyd(o.IOStreams))
 	// cmds.AddCommand(feishu.NewCmdFeishu(f, o.IOStreams))
 	// cmds.AddCommand(authcmd.NewCmdAuth(f, o.IOStreams))
 	// cmdFactory produces a fresh copy of the whole harness command tree on

@@ -7,6 +7,8 @@ import (
 	"log/slog"
 	"os"
 	"os/exec"
+	"sort"
+	"strings"
 
 	"github.com/mark3labs/mcp-go/mcp"
 )
@@ -69,6 +71,10 @@ func execute(ctx context.Context, request mcp.CallToolRequest, input ToolInput) 
 	name := request.Params.Name
 	slog.Info("subprocess MCP tool request received", "tool", name)
 
+	if err := validateInputKeys(input); err != nil {
+		return nil, ToolOutput{}, err
+	}
+
 	args := buildCommandArgs(name, input)
 	slog.Debug("executing subprocess command", "tool", name, "input", input, "args", args)
 
@@ -78,6 +84,41 @@ func execute(ctx context.Context, request mcp.CallToolRequest, input ToolInput) 
 		return nil, ToolOutput{}, err
 	}
 	return nil, output, nil
+}
+
+// validateInputKeys rejects parameters that are neither flags nor positional
+// arguments of the tool. A silently dropped typo (e.g. "with_otel" instead of
+// "with-otel") would otherwise run the command with defaults and look like a
+// success, which is the worst possible outcome for an LLM-driven caller.
+func validateInputKeys(input ToolInput) error {
+	known := make([]string, 0, len(input.FlagNames)+len(input.ArgNames))
+	knownSet := make(map[string]struct{}, len(input.FlagNames)+len(input.ArgNames))
+	for k := range input.FlagNames {
+		knownSet[k] = struct{}{}
+		known = append(known, k)
+	}
+	for _, k := range input.ArgNames {
+		if _, exists := knownSet[k]; exists {
+			continue
+		}
+		knownSet[k] = struct{}{}
+		known = append(known, k)
+	}
+
+	var unknown []string
+	for k := range input.FlatInput {
+		if _, ok := knownSet[k]; !ok {
+			unknown = append(unknown, k)
+		}
+	}
+	if len(unknown) == 0 {
+		return nil
+	}
+
+	sort.Strings(unknown)
+	sort.Strings(known)
+	return fmt.Errorf("unknown parameter(s) %s; accepted parameters: %s",
+		strings.Join(unknown, ", "), strings.Join(known, ", "))
 }
 
 // splitToolName splits a tool name such as "myapp_sub_command" into its

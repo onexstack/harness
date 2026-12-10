@@ -564,6 +564,12 @@ func (s *MCPServer) makeSubprocessHandler(sel Selector, _ *cobra.Command) func(c
 		name := req.Params.Name
 		slog.Info("subprocess MCP tool request", "tool", name)
 
+		// Reject unknown parameters instead of silently dropping them; see
+		// validateInputKeys.
+		if err := validateInputKeys(input); err != nil {
+			return nil, ToolOutput{}, err
+		}
+
 		// Retrieve the pre-computed cobra sub-command path for this tool.
 		cmdPath := s.toolPaths[name]
 

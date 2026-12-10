@@ -175,12 +175,21 @@ func (o *QuickstartOptions) Complete(factory cmdutil.Factory, cmd *cobra.Command
 		o.RegistryPrefix = fmt.Sprintf("docker.io/%s", o.ProjectName)
 	}
 
-	wd, err := os.Getwd()
-	if err != nil {
-		return err
+	if len(args) == 1 {
+		projectPath := strings.TrimPrefix(args[0], "./")
+		abs, err := filepath.Abs(projectPath)
+		if err != nil {
+			return fmt.Errorf("resolve project directory: %w", err)
+		}
+		o.ProjectRootDir = abs
+		o.ProjectName = filepath.Base(abs)
+	} else {
+		wd, err := os.Getwd()
+		if err != nil {
+			return err
+		}
+		o.ProjectRootDir = filepath.Join(wd, o.ProjectName)
 	}
-	o.ProjectName = args[0]
-	o.ProjectRootDir = filepath.Join(wd, o.ProjectName)
 	return nil
 }
 
@@ -215,7 +224,7 @@ func (o *QuickstartOptions) Run(f cmdutil.Factory, ioStreams genericiooptions.IO
 	encodedString := base64.StdEncoding.EncodeToString([]byte(yamlString))
 
 	projectCmd := create.NewCmdProject(f, ioStreams)
-	projectCmd.SetArgs([]string{o.ProjectName, "--config-base64", encodedString, "--show-tips=false"})
+	projectCmd.SetArgs([]string{o.ProjectRootDir, "--config-base64", encodedString, "--show-tips=false"})
 
 	// Execute the command.
 	if err := projectCmd.Execute(); err != nil {
@@ -257,7 +266,7 @@ func (o *QuickstartOptions) Run(f cmdutil.Factory, ioStreams genericiooptions.IO
 
 	projectOptions := create.NewProjectOptions(ioStreams)
 	projectOptions.ConfigBase64 = encodedString
-	_ = projectOptions.Complete(f, nil, []string{o.ProjectName})
+	_ = projectOptions.Complete(f, nil, []string{o.ProjectRootDir})
 	projectOptions.PrintGettingStarted()
 	return nil
 }

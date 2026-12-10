@@ -25,21 +25,21 @@ gen.protoc: tools.verify.protoc-gen-go ## 编译 protobuf 文件并生成 SDK.
 .PHONY: gen.protoc.{{ .Name }}
 gen.protoc.{{ .Name }}:
 	@echo "===========> Generate protobuf + SDK for {{ .Name }} (sdkType={{ .SDKType }})"
-{{- if .HasGRPCSDK }}
+{{- if .NeedsGRPCStubs }}
 {{- if eq .WebFramework "grpc-gateway" }}
 	@mkdir -p $(PROJ_ROOT_DIR)/api/openapi
 {{- end }}
 	@protoc \
-		--proto_path=$(APIROOT) \
+		--proto_path=$(PROJ_ROOT_DIR) \
 		--proto_path=$(PROJ_ROOT_DIR)/third_party/protobuf \
-		--go_out=paths=source_relative:$(APIROOT) \
-		--go-grpc_out=paths=source_relative:$(APIROOT) \
+		--go_out=paths=source_relative:$(PROJ_ROOT_DIR) \
+		--go-grpc_out=paths=source_relative:$(PROJ_ROOT_DIR) \
 {{- if eq .WebFramework "grpc-gateway" }}
-		--grpc-gateway_out=paths=source_relative:$(APIROOT) \
+		--grpc-gateway_out=paths=source_relative:$(PROJ_ROOT_DIR) \
 		--openapiv2_out=$(PROJ_ROOT_DIR)/api/openapi \
 		--openapiv2_opt=allow_delete_body=true,logtostderr=true \
 {{- end }}
-		--defaults_out=paths=source_relative:$(APIROOT) \
+		--defaults_out=paths=source_relative:$(PROJ_ROOT_DIR) \
 		$(shell find $(APIROOT)/{{ .Name }} -name *.proto)
 {{- end }}
 {{- if .HasRESTSDK }}
@@ -51,9 +51,7 @@ gen.protoc.{{ .Name }}:
 		--defaults_out=paths=source_relative:$(PROJ_ROOT_DIR) \
 		--onexmesh-client_out=$(PROJ_ROOT_DIR) \
 		--onexmesh-client_opt=paths=source_relative \
-{{- if not .HasGRPCSDK }}
 		$(shell find $(APIROOT)/{{ .Name }} -name *.proto) \
-{{- end }}
 		$(PROJ_ROOT_DIR)/pkg/generated/{{ .SDKClientsetName }}/clientset.proto
 {{- end }}
 	@find $(APIROOT)/{{ .Name }} -name "*.pb.go" -exec protoc-go-inject-tag -input={} \;

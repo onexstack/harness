@@ -7,6 +7,8 @@ import (
 	"regexp"
 	"strings"
 
+	"golang.org/x/mod/module"
+
 	"code.feizaonet.com/ai/harness/internal/harness/types"
 )
 
@@ -17,10 +19,34 @@ var (
 	// trailing hyphens, underscores, dots, slashes, spaces and '=' are rejected.
 	binaryNamePattern = regexp.MustCompile(`^[a-zA-Z0-9]+(-[a-zA-Z0-9]+)*$`)
 
+	// kindPattern matches a snake_case resource kind. Kinds become file names
+	// (post.proto, post.go) and Go identifiers, so anything else -- especially
+	// a path separator or "..", which would otherwise be flattened into a
+	// garbage file name -- is rejected up front.
+	kindPattern = regexp.MustCompile(`^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$`)
+
 	// gluedFlagPattern detects another flag that was glued into a flag value,
 	// e.g. the "--storage-type=" inside "ox-jobserver--storage-type=postgresql".
 	gluedFlagPattern = regexp.MustCompile(`--([a-zA-Z][a-zA-Z0-9-]*)=`)
 )
+
+// ValidateKind checks that a resource kind is snake_case. Kinds become file
+// names and Go identifiers, and are also embedded in paths, so a value such as
+// "../../evil" must fail here instead of being flattened into a file inside the
+// project.
+func ValidateKind(kind string) error {
+	if strings.TrimSpace(kind) == "" {
+		return errors.New("kind cannot be empty")
+	}
+	if !kindPattern.MatchString(kind) {
+		return fmt.Errorf(
+			"kind %q must be snake_case: lowercase letters and digits, words separated by '_' "+
+				"(e.g. \"post\", \"cron_job\")",
+			kind,
+		)
+	}
+	return nil
+}
 
 // ValidateBinaryName validates a service binary name (the --binary-name flag)
 // before any file is generated.
@@ -86,20 +112,12 @@ func ValidateModulePath(path string) error {
 		return errors.New("Module path must contain a valid domain name and be separated with '/'")
 	}
 
-	// Validate whether the path conforms to Go Modules naming conventions
-	var modulePathRegex = `^([a-zA-Z0-9\-]+\.)+[a-zA-Z0-9\-]+(/[a-zA-Z0-9_\-]+)*$`
-	matched, err := regexp.MatchString(modulePathRegex, path)
-	if err != nil {
-		return fmt.Errorf("Regex matching error: %v", err)
-	}
-
-	if !matched {
-		return errors.New("Module path contains invalid characters or is in an incorrect format")
-	}
-
-	// Check if the path ends with `/` or `.`
-	if strings.HasSuffix(path, "/") || strings.HasSuffix(path, ".") {
-		return errors.New("Module path cannot end with '/' or '.'")
+	// Validate whether the path conforms to Go Modules naming conventions.
+	// Use the canonical checker instead of a home-grown regex: path elements
+	// may legitimately contain dots ("gopkg.in/yaml.v3", "example.com/api.v2"),
+	// and a restrictive regex rejected those valid module paths.
+	if err := module.CheckPath(path); err != nil {
+		return fmt.Errorf("Module path contains invalid characters or is in an incorrect format: %v", err)
 	}
 
 	// The module path conforms to the convention

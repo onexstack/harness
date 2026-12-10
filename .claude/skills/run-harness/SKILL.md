@@ -22,7 +22,7 @@ exit code instead of scraping output.
 ## Quick start
 
 ```bash
-./.claude/skills/run-harness/driver.sh doctor    # env + template-decrypt preflight
+./.claude/skills/run-harness/driver.sh doctor    # env + template-archive preflight
 ./.claude/skills/run-harness/driver.sh build     # make build -> /tmp/harness-run/bin/harness
 ./.claude/skills/run-harness/driver.sh smoke     # build + version + help matrix + MCP (stdio & HTTP)
 ```
@@ -34,7 +34,7 @@ exit code instead of scraping output.
 
 | command | what it does |
 |---|---|
-| `doctor` | checks go/make/python3/perl/curl/lsof, `~/.harness/harness.yaml`, and that the template container decrypts |
+| `doctor` | checks go/make/python3/perl/curl/lsof, `~/.harness/harness.yaml`, and that the template archive reads |
 | `build [BINS...]` | `make build BINS=...` (default `harness`), then copies to `$STATE/bin` via rename (a running binary's inode must not be overwritten) |
 | `help-matrix` | walks the entire cobra tree via `__complete`, runs `--help` on every command; one FAIL line per broken command |
 | `cli <args...>` | run the built binary |
@@ -61,10 +61,8 @@ driver.sh build
 driver.sh help-matrix
 ```
 
-130 commands currently (83 when the convention catalog cannot be decrypted —
-`harness convention <sub>` is generated from it, so the count is also a key-health
-check). This catches a command that was registered but whose flag set panics or
-whose `--help` fails; it does not execute anything.
+130 commands currently. This catches a command that was registered but whose
+flag set panics or whose `--help` fails; it does not execute anything.
 
 ### Tier 1 — `create` end to end
 
@@ -139,10 +137,10 @@ Facts that make the difference between a shallow and a real test:
   directory it exposes **75** — the convention catalog is embedded, so
   `convention_db-patterns` (which reads `.harness/conventions/`) is the only
   project-scoped tool. The inventory assertion uses exactly this.
-- **A broken asset key silently shrinks the list.** The server still starts, but
-  the convention catalog collapses. `mcp-test` requires
+- **A stale template archive silently shrinks the list.** The server still
+  starts, but the convention catalog is missing files. `mcp-test` requires
   `convention_coding`, `convention_error-return`, `convention_architecture` —
-  if they are missing, fix the keys before blaming a template.
+  if they are missing, run `make generate` before blaming a template.
 - **Tool names are command paths joined by `_`, hyphens preserved**:
   `create_webserver`, `create_controller-manager`, `convention_error-return`,
   `cleanup-zombies`. Never rewrite `-` to `_`.
@@ -150,8 +148,8 @@ Facts that make the difference between a shallow and a real test:
   between calls; long-running commands survive client timeouts). The gate needs
   AK/SK, which `~/.harness/harness.yaml` supplies here.
 - **Excluded on purpose**: `mcp`, `upgrade`, `auth`, `chat login/logout`,
-  `asset-keyd`, `ide`, `code`, `standard`, `prd run`. `mcp-test` asserts these
-  never leak into the tool list.
+  `ide`, `code`, `standard`, `prd run`. `mcp-test` asserts these never leak into
+  the tool list.
 - **Paths**: Streamable HTTP is `POST /mcp`; SSE is `GET /sse` plus
   `POST /message?sessionId=...`; anything else is 404 (the mux is deliberate).
 - **Session id**: spec-compliant clients echo `Mcp-Session-Id` after
@@ -181,20 +179,11 @@ start-up as out of scope for template testing.
 
 ## Environment gotchas
 
-- **`HARNESS_ASSET_KEYS` pointing at a stale file** is the most common local
-  failure: `asset: decrypt manifest: cipher: message authentication failed`. The
-  driver unsets it by default (dev builds carry the correct built-in development
-  keys); set `HARNESS_ASSET_KEYS_STRICT=1` to keep an explicitly configured key
-  source (release binaries). `doctor` diagnoses it.
 - **Template changes need regeneration**: after editing `internal/harness/tpl/`,
   run `TPL_GENERATE=1 driver.sh build` (or
-  `go generate ./internal/harness/tplgen/...`). A stale `assets.bin` produces
-  broken or missing files, not a build error.
-- **Release builds use garble**: text/template resolves `{{.Web}}` by field name,
-  and garble renames struct fields unless they are anchored for reflection
-  (`internal/harness/types/types.go`, `templateDataReflectAnchor`). `make
-  test.garble` renders a full project through a garble-built binary, offline and
-  without quota; run it after changing template data types or render helpers.
+  `go generate ./internal/harness/tplgen/...`). The archive is a plain,
+  deterministic zip; a stale `assets.zip` produces broken or missing files, not
+  a build error. `make verify.assets` checks staleness.
 - **Templates can be textually valid and still fail**: the generated
   `wire_gen.go` stub and the missing `*.pb.go` are the two classics. Tier 1
   exists to catch that class.
@@ -214,14 +203,13 @@ start-up as out of scope for template testing.
 
 | symptom | cause |
 |---|---|
-| `cipher: message authentication failed` | stale `HARNESS_ASSET_KEYS`; unset it or rerun `go generate ./internal/harness/tplgen/...` |
+| template files missing or garbled in the CLI | stale `assets.zip`; run `make generate` |
 | `undefined: NewServer` in a generated project | `go generate ./...` was skipped (wire stub) |
 | `go mod tidy` fetches your module from GitHub | `make protoc` was skipped, or `--module-path` is not a real-looking path |
 | `no Mcp-Session-Id in initialize response` | SSE transport; use Streamable HTTP or stdio for JSON-RPC |
 | `401 unauthorized` on every MCP call | server started with `--mcp-token`; export `MCP_TOKEN` or restart with `--mcp-insecure` |
-| `mcp-test` reports fewer tools than expected | stale asset keys (catalog degraded) or a `--workdir` without `.harness/` |
+| `mcp-test` reports fewer tools than expected | stale `assets.zip` (catalog incomplete) or a `--workdir` without `.harness/` |
 | `port 18090 is taken` | another driver run is still up — `mcp-down`, or pass `--port` |
-| `read shared config partial: ... decrypt manifest` | same as the first row |
 
 ## Extending
 

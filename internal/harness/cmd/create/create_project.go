@@ -209,12 +209,8 @@ func regularFileExists(path string) (bool, error) {
 
 // Validate ensures options and loaded project are consistent.
 func (o *ProjectOptions) Validate(_ *cobra.Command, _ []string) error {
-	// Validate module path format
-	if err := validation.ValidateModulePath(o.Project.M.ModuleName); err != nil {
-		return fmt.Errorf("invalid module path %q: %w", o.Project.M.ModuleName, err)
-	}
-
-	if err := validateMetadata(o.Project.Metadata); err != nil {
+	// Validate the effective module path and project-level metadata.
+	if err := validateProject(o.Project); err != nil {
 		return err
 	}
 
@@ -539,6 +535,21 @@ func correctProjectConfig(proj *types.Project) *types.Project {
 }
 
 // validateMetadata validate metadata.
+// validateProject rejects an invalid effective module path before any file is
+// written. buildCompleteProject has already derived that path from
+// --module-path or the working directory.
+func validateProject(proj *types.Project) error {
+	if proj == nil {
+		return errors.New("project configuration is missing")
+	}
+	if modulePath := proj.M.ModuleName; modulePath != "" {
+		if err := validation.ValidateModulePath(modulePath); err != nil {
+			return fmt.Errorf("invalid module path %q: %w", modulePath, err)
+		}
+	}
+	return validateMetadata(proj.Metadata)
+}
+
 func validateMetadata(md *types.Metadata) error {
 	// Validate deployment mode (project-level)
 	dep := md.DeploymentMethod

@@ -147,6 +147,12 @@ func restToolHandler(toolName string, meta toolMeta) http.HandlerFunc {
 			ArgNames:  argNames,
 		}
 
+		// Reject unknown parameters instead of silently dropping them.
+		if err := validateInputKeys(input); err != nil {
+			restWriteError(w, http.StatusBadRequest, err.Error())
+			return
+		}
+
 		// Reconstruct the cobra CLI argument slice (same path as MCP subprocess).
 		args := buildCommandArgs(toolName, input)
 		slog.Debug("REST subprocess args", "tool", toolName, "args", args)

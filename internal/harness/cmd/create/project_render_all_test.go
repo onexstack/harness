@@ -1,4 +1,4 @@
-package templatecheck
+package create
 
 import (
 	"os"
@@ -7,23 +7,21 @@ import (
 
 	"k8s.io/cli-runtime/pkg/genericiooptions"
 
-	"code.feizaonet.com/ai/harness/internal/harness/cmd/create"
 	"code.feizaonet.com/ai/harness/internal/harness/file"
 )
 
-// TestGarbleRendersProjectTemplates runs the real generator with every
+// TestGenerateProjectRendersAllComponents runs the real generator with every
 // component type present (web, job, mq, mcp, cli).
 //
-// Run it under `garble test` (make test.garble). garble renames struct field
-// names unless they are anchored for reflection; text/template resolves
-// {{.Web}}/{{.CLI}} by name at runtime, so without the anchor in package types
-// this fails with "can't evaluate field Web".
-func TestGarbleRendersProjectTemplates(t *testing.T) {
+// text/template resolves {{.Web}}/{{.CLI}} by field name at runtime, so a
+// renamed or missing TemplateData field fails here instead of silently
+// rendering an empty project.
+func TestGenerateProjectRendersAllComponents(t *testing.T) {
 	dir := t.TempDir()
 	configPath := filepath.Join(t.TempDir(), "onexstack.yaml")
 	config := []byte(`scaffold: harness
 metadata:
-  modulePath: example.com/garble-smoke
+  modulePath: example.com/render-all
   makefileMode: unstructured
   image:
     dockerfileMode: combined
@@ -53,7 +51,7 @@ cliTools:
 		t.Fatalf("write config: %v", err)
 	}
 
-	opts := create.NewProjectOptions(genericiooptions.IOStreams{})
+	opts := NewProjectOptions(genericiooptions.IOStreams{})
 	opts.Config = configPath
 	opts.Force = true
 	if err := opts.Complete(nil, nil, []string{dir}); err != nil {

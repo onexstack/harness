@@ -17,6 +17,7 @@ import (
 
 	"code.feizaonet.com/ai/harness/internal/harness/known"
 	"code.feizaonet.com/ai/harness/internal/harness/types"
+	"code.feizaonet.com/ai/harness/internal/harness/validation"
 )
 
 //
@@ -164,12 +165,20 @@ func printCreationBanner(serviceLabel, rootDir string, proj *types.Project) {
 	fmt.Println(color.WhiteString("$ cd %s", rootDir), color.CyanString("# enter project directory"))
 }
 
+// DefaultModulePathPrefix is prepended to the directory name when neither
+// --module-path nor a surrounding go.mod supplies a module path. A bare
+// directory name ("my-cli") is not a valid Go module path, so the fallback has
+// to look like an import path. This mirrors `create quickstart`, which already
+// defaults to github.com/onexstack/<project-name>.
+const DefaultModulePathPrefix = "github.com/onexstack/"
+
 // MustModulePath returns the Go module path for rootDir.
 // It resolves the module path in the following priority:
 //  1. Explicit modulePath argument (if non-empty, use as-is)
 //  2. Parse go.mod in rootDir (most reliable, works outside GOPATH/module mode)
 //  3. Walk up the directory tree to find go.mod
-//  4. Fall back to PackageForPath (GOPATH-based or basename)
+//  4. PackageForPath, when it yields a valid module path (inside GOPATH)
+//  5. Synthesize DefaultModulePathPrefix + a sanitized directory name
 func MustModulePath(modulePath string, rootDir string) string {
 	if modulePath != "" {
 		return modulePath
@@ -196,13 +205,43 @@ func MustModulePath(modulePath string, rootDir string) string {
 		dir = parent
 	}
 
-	// Priority 4: Fall back to PackageForPath.
-	// When rootDir is outside GOPATH and has no go.mod, this returns
-	// filepath.Base(rootDir), which produces garbage like "colin.kong"
-	// when rootDir is a home directory. We still call it as a last resort
-	// but log the outcome so users can troubleshoot.
-	modulePath, _ = nirvanaproject.PackageForPath(rootDir)
-	return modulePath
+	// Priority 4: PackageForPath. Inside GOPATH it yields a full import path
+	// (valid); outside GOPATH it returns just the directory name, which is not
+	// a module path and would be rejected by ValidateModulePath.
+	if mp, err := nirvanaproject.PackageForPath(rootDir); err == nil && validation.ValidateModulePath(mp) == nil {
+		return mp
+	}
+
+	// Priority 5: synthesize a valid module path from the directory name so
+	// that the documented "create <svc> ./my-svc --binary-name x" form works
+	// without --module-path.
+	return DefaultModulePathPrefix + modulePathElement(filepath.Base(rootDir))
+}
+
+// modulePathElement turns an arbitrary directory name into a single valid Go
+// module path element: lowercase ASCII letters and digits, with every other
+// rune collapsed to a single '-'. It never returns an empty string, so the
+// synthesized path always validates.
+func modulePathElement(name string) string {
+	name = strings.ToLower(name)
+	var b strings.Builder
+	dash := false
+	for _, r := range name {
+		if (r >= 'a' && r <= 'z') || (r >= '0' && r <= '9') {
+			b.WriteRune(r)
+			dash = false
+			continue
+		}
+		if b.Len() > 0 && !dash {
+			b.WriteByte('-')
+			dash = true
+		}
+	}
+	elem := strings.Trim(b.String(), "-")
+	if elem == "" {
+		return "app"
+	}
+	return elem
 }
 
 // modulePathFromGoMod reads the module path from a go.mod file in the

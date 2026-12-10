@@ -216,7 +216,7 @@ func (o *JobServerOptions) Validate(_ *cobra.Command, _ []string) error {
 			o.AppFramework, strings.Join(known.AvailableAppFrameworks.UnsortedList(), ", "),
 		)
 	}
-	return validateMetadata(o.project.Metadata)
+	return validateProject(o.project)
 }
 
 // Run generates project files and prints next steps.
