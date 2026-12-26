@@ -34,6 +34,7 @@ func ReadMachineID() []byte {
 	} else {
 		// Fallback to generating a random number if the machine ID cannot be retrieved.
 		if _, randErr := rand.Reader.Read(id); randErr != nil {
+			// harness:ignore error-return-r11: without a machine ID or random source the process cannot derive stable IDs
 			panic(fmt.Errorf("id: cannot get hostname nor generate a random number: %w; %w", err, randErr))
 		}
 	}

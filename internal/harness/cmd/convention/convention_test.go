@@ -32,6 +32,47 @@ func TestCatalogIsSortedAndComplete(t *testing.T) {
 	}
 }
 
+// TestCatalogIncludesCodeQuality guards the consolidated rule set: a missing
+// frontmatter field would silently drop the document from the catalog, leaving
+// only the (retired) misc redirect visible.
+func TestCatalogIncludesCodeQuality(t *testing.T) {
+	for _, c := range Catalog() {
+		if c.Use != "code-quality" {
+			continue
+		}
+		if c.Group != "Coding Standards" {
+			t.Errorf("code-quality group = %q, want Coding Standards", c.Group)
+		}
+		return
+	}
+	t.Fatal("code-quality missing from catalog")
+}
+
+// TestCatalogIncludesWebBackend guards the consolidated webserver convention:
+// its frontmatter must keep it in the catalog and in the Web Backend group, and
+// the retired per-layer names must not linger.
+func TestCatalogIncludesWebBackend(t *testing.T) {
+	found := false
+	for _, c := range Catalog() {
+		if strings.HasPrefix(c.Use, "webserver-") {
+			t.Errorf("retired split convention %q is still in the catalog", c.Use)
+		}
+		if c.Use != "webserver" {
+			continue
+		}
+		found = true
+		if c.Group != "Web Backend" {
+			t.Errorf("webserver group = %q, want Web Backend", c.Group)
+		}
+	}
+	if !found {
+		t.Error("webserver missing from catalog")
+	}
+	if rt := RoutingTable(); !strings.Contains(rt, "### Web Backend") {
+		t.Errorf("routing table missing Web Backend group")
+	}
+}
+
 // TestCatalogExcludesOrphans ensures legacy markdown files without frontmatter
 // (e.g. coding/code-commit.md, devops/version.md) do not leak into the catalog.
 func TestCatalogExcludesOrphans(t *testing.T) {

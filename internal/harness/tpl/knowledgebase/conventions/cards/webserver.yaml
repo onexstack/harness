@@ -1,0 +1,61 @@
+use: webserver
+title: Web Server Conventions
+short: 'Applies only to harness create webserver projects or services with a Handler → Biz → Store layout: boundaries, layering, handler, biz, store, model, API, asyncstore, SOP'
+doc: web/webserver.md
+rules:
+    - id: webserver-r01
+      level: mandatory
+      statement: 'webserver 只做业务 CRUD，apiserver 管声明式 API，controller-manager 管调谐；禁止跨组件 import、共享表或直连 etcd。'
+    - id: webserver-r02
+      level: mandatory
+      statement: '单向依赖 handler→biz→store→model：handler 不碰 store/gorm，store 不碰 errno/biz，model 不碰 biz/store/handler/validation。'
+      check: {kind: go_ast, rule: layer-import-boundary}
+    - id: webserver-r03
+      level: mandatory
+      statement: 'cmd 只编排，store/biz/handler/clientset 只在 Wire 构造；生成物禁止手改；配置 key 匹配 mapstructure，禁止 validate/binding tag。'
+    - id: webserver-r04
+      level: mandatory
+      statement: '单 Handler + Registrar，init(){Register} 注册；engine 已是 /v1，禁止重复 /v1；子路由统一以 / 开头。'
+    - id: webserver-r05
+      level: mandatory
+      statement: '按请求位置选 core.HandleJSON/Query/Uri/AllRequest 并传对应 Validate；禁止 ShouldBind 或传 nil。'
+      anti_pattern: 'c.ShouldBindJSON(&rq)'
+      check: {kind: go_ast, rule: no-shouldbind}
+    - id: webserver-r06
+      level: mandatory
+      statement: '每个 handler 开 span、defer End、ctx 写回 c.Request；六类操作都有 span/metrics；必须 gin.New()，禁止 gin.Default()。'
+      check: {kind: go_ast, rule: no-gin-default}
+    - id: webserver-r07
+      level: mandatory
+      statement: 'biz 只依赖 IStore+clientset；where.F/P 只在 biz 构造，key 用 GORM 列名，*where.Options 每次新建不复用。'
+    - id: webserver-r08
+      level: mandatory
+      statement: '读-改-写/多写用 store.TX；Get/Update not-found→404；错误用 ErrX.Wrap(err)，禁止 WithMessage(err.Error())。'
+      check: {kind: regexp, pattern: 'WithMessage\(err\.Error\(\)\)'}
+    - id: webserver-r09
+      level: mandatory
+      statement: 'Store 接口固定 Create→Update→Delete→Get→List→<Resource>Expansion 且签名固定；嵌入 genericstore，构造未导出。'
+      check: {kind: go_ast, rule: store-method-order}
+    - id: webserver-r10
+      level: mandatory
+      statement: 'store 只接收 *where.Options、返回原始错误、不映射 errno；禁止 where.F/P（Expansion 例外需注释）。'
+      check: {kind: go_ast, rule: where-in-store}
+    - id: webserver-r11
+      level: mandatory
+      statement: 'model 表名 <prefix>_<resource> + TableName()；业务 ID 在 AfterCreate 生成回写；迁移只 registry.Migrate，禁止 AutoMigrate。'
+      check: {kind: go_ast, rule: no-auto-migrate}
+    - id: webserver-r12
+      level: mandatory
+      statement: 'DTO 只来自 proto 且只用 @gotags；Validate 规则非空、key 用 Go 字段名、失败 400；禁止手写 DTO 与 binding tag。'
+      check: {kind: regexp, pattern: 'genericvalidation\.Rules\{\}'}
+    - id: webserver-r13
+      level: mandatory
+      statement: 'conversion 集中命名并用 CopyWithConverters，返回新指针、不丢弃错误；errno 每资源独立，真实 HTTP 码，body 扁平脱敏。'
+      check: {kind: regexp, pattern: '_ = core\.CopyWithConverters\('}
+    - id: webserver-r14
+      level: mandatory
+      statement: '需要 errors.Is/As 时用 errorsx.Wrap 保留 cause；WithMessage 只做对外脱敏覆盖，同一错误只映射一次。'
+    - id: webserver-r15
+      level: recommended
+      statement: 'asyncstore 是进程内只读缓存：单例、周期全量替换、无 TTL/写后失效；只用注入 Factory，禁止 asyncstore.S。'
+      check: {kind: regexp, pattern: 'asyncstore\.S\b'}

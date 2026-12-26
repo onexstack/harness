@@ -253,10 +253,11 @@ func askAgent(cmd *cobra.Command, o *Options, dir string) (string, error) {
 	if runErr != nil {
 		return "", fmt.Errorf("the agent exited with an error: %w", runErr)
 	}
+	answer := strings.TrimSpace(res.Answer)
 	if res.IsError {
-		return "", fmt.Errorf("the agent reported a failed run: %s", strings.TrimSpace(res.Answer))
+		return "", fmt.Errorf("the agent reported a failed run: %s", answer)
 	}
-	if strings.TrimSpace(res.Answer) == "" {
+	if answer == "" {
 		return "", errors.New("the agent produced nothing")
 	}
 	return res.Answer, nil
@@ -376,6 +377,7 @@ func validateCatalog(data []byte) (*svc.Config, error) {
 		return nil, errors.New("processes: is empty")
 	}
 	for name := range cfg.Processes {
+		// harness:ignore code-quality-r04: whitespace-only process name is invalid
 		if strings.TrimSpace(name) == "" {
 			return nil, errors.New("a process name is empty")
 		}

@@ -14,7 +14,7 @@ import (
 func (h *Handler) Create{{.Web.R.SingularName}}(c *gin.Context) {
 	{{- if .Web.WithOTel}}
     ctx, span := otel.Tracer("handler").Start(c.Request.Context(), "Handler.Create{{.Web.R.SingularName}}")
-    defer span.End()
+	defer span.End()
 
 	// Update the Gin request context so subsequent middleware/handlers use the traced context.
 	c.Request = c.Request.WithContext(ctx)
@@ -22,42 +22,76 @@ func (h *Handler) Create{{.Web.R.SingularName}}(c *gin.Context) {
 	metrics.M.RecordResourceCreate(ctx, "{{.Web.R.SingularLower}}")
     {{- end}}
 
-
 	core.HandleJSONRequest(c, h.biz.{{.Web.R.BusinessFactoryName}}().Create, h.val.ValidateCreate{{.Web.R.SingularName}}Request)
 }
 
 // Update{{.Web.R.SingularName}} handles the HTTP request to update an existing {{.Web.R.SingularLower}}'s details.
 func (h *Handler) Update{{.Web.R.SingularName}}(c *gin.Context) {
+	{{- if .Web.WithOTel}}
+    ctx, span := otel.Tracer("handler").Start(c.Request.Context(), "Handler.Update{{.Web.R.SingularName}}")
+	defer span.End()
+
+	c.Request = c.Request.WithContext(ctx)
+
+	metrics.M.RecordResourceUpdate(ctx, "{{.Web.R.SingularLower}}")
+    {{- end}}
+
 	core.HandleAllRequest(c, h.biz.{{.Web.R.BusinessFactoryName}}().Update, h.val.ValidateUpdate{{.Web.R.SingularName}}Request)
 }
 
 // Delete{{.Web.R.SingularName}} handles the HTTP request to delete a single {{.Web.R.SingularLower}} specified by URI parameters.
 func (h *Handler) Delete{{.Web.R.SingularName}}(c *gin.Context) {
+	{{- if .Web.WithOTel}}
+    ctx, span := otel.Tracer("handler").Start(c.Request.Context(), "Handler.Delete{{.Web.R.SingularName}}")
+	defer span.End()
+
+	c.Request = c.Request.WithContext(ctx)
+
+	metrics.M.RecordResourceDelete(ctx, "{{.Web.R.SingularLower}}")
+    {{- end}}
+
 	core.HandleUriRequest(c, h.biz.{{.Web.R.BusinessFactoryName}}().Delete, h.val.ValidateDelete{{.Web.R.SingularName}}Request)
 }
 
 // Delete{{.Web.R.CollectionName}} handles the HTTP request to delete a collection of {{.Web.R.PluralLower}} specified in the body.
 func (h *Handler) Delete{{.Web.R.CollectionName}}(c *gin.Context) {
+	{{- if .Web.WithOTel}}
+    ctx, span := otel.Tracer("handler").Start(c.Request.Context(), "Handler.Delete{{.Web.R.CollectionName}}")
+	defer span.End()
+
+	c.Request = c.Request.WithContext(ctx)
+
+	metrics.M.RecordResourceDelete(ctx, "{{.Web.R.SingularLower}}")
+    {{- end}}
+
     core.HandleJSONRequest(c, h.biz.{{.Web.R.BusinessFactoryName}}().DeleteCollection, h.val.ValidateDelete{{.Web.R.CollectionName}}Request)
 }
 
 // Get{{.Web.R.SingularName}} retrieves details of a specific {{.Web.R.SingularLower}} based on the request parameters.
 func (h *Handler) Get{{.Web.R.SingularName}}(c *gin.Context) {
 	{{- if .Web.WithOTel}}
-    ctx, span := otel.Tracer("handler").Start( c.Request.Context(), "Handler.Get{{.Web.R.SingularName}}")
-    defer span.End()
+    ctx, span := otel.Tracer("handler").Start(c.Request.Context(), "Handler.Get{{.Web.R.SingularName}}")
+	defer span.End()
 
 	c.Request = c.Request.WithContext(ctx)
 
 	metrics.M.RecordResourceGet(ctx, "{{.Web.R.SingularLower}}")
     {{- end}}
 
-
 	core.HandleUriRequest(c, h.biz.{{.Web.R.BusinessFactoryName}}().Get, h.val.ValidateGet{{.Web.R.SingularName}}Request)
 }
 
 // List{{.Web.R.SingularName}} retrieves a list of {{.Web.R.PluralLower}} based on query parameters.
 func (h *Handler) List{{.Web.R.SingularName}}(c *gin.Context) {
+	{{- if .Web.WithOTel}}
+    ctx, span := otel.Tracer("handler").Start(c.Request.Context(), "Handler.List{{.Web.R.SingularName}}")
+	defer span.End()
+
+	c.Request = c.Request.WithContext(ctx)
+
+	metrics.M.RecordResourceList(ctx, "{{.Web.R.SingularLower}}")
+    {{- end}}
+
 	core.HandleQueryRequest(c, h.biz.{{.Web.R.BusinessFactoryName}}().List, h.val.ValidateList{{.Web.R.SingularName}}Request)
 }
 
@@ -69,10 +103,10 @@ func init() {
 		rg := engine.Group("/{{.Web.R.PluralLower}}", mws...)
 		{{- end}}
 		rg.POST("", handler.Create{{.Web.R.SingularName}})
-		rg.PUT(":{{.Web.R.SingularLowerFirst}}ID", handler.Update{{.Web.R.SingularName}})
-		rg.DELETE(":{{.Web.R.SingularLowerFirst}}ID", handler.Delete{{.Web.R.SingularName}})
+		rg.PUT("/:{{.Web.R.SingularLowerFirst}}ID", handler.Update{{.Web.R.SingularName}})
+		rg.DELETE("/:{{.Web.R.SingularLowerFirst}}ID", handler.Delete{{.Web.R.SingularName}})
 		rg.DELETE("", handler.Delete{{.Web.R.CollectionName}})
-		rg.GET(":{{.Web.R.SingularLowerFirst}}ID", handler.Get{{.Web.R.SingularName}})
+		rg.GET("/:{{.Web.R.SingularLowerFirst}}ID", handler.Get{{.Web.R.SingularName}})
 		rg.GET("", handler.List{{.Web.R.SingularName}})
 	})
 }

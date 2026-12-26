@@ -18,6 +18,12 @@ import (
 )
 
 const (
+	// AnnotationNoQuota exempts a leaf command from the platform allowance.
+	// It is for commands that are purely local and deterministic — running them
+	// must not require a gateway or a credential. `convention check` is the
+	// only current user: it parses Go files with no model call.
+	AnnotationNoQuota = "harness.io/no-quota"
+
 	// consumeTimeout bounds the platform call that admits a command. Short
 	// enough that an unreachable gateway is a refusal, not a hang; long enough
 	// to cover a token exchange on a cold cache.
@@ -74,6 +80,10 @@ func GatePreRunE(owner *cobra.Command, f Factory) func(*cobra.Command, []string)
 		}
 
 		if c.HasSubCommands() {
+			return nil
+		}
+
+		if c.Annotations[AnnotationNoQuota] == "true" {
 			return nil
 		}
 

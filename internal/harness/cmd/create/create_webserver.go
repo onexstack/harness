@@ -388,6 +388,11 @@ func (o *WebServerOptions) PrintGettingStarted() {
 		}
 	}
 
+	fmt.Println(
+		color.WhiteString("$ harness convention webserver"),
+		color.CyanString("# review the web server architecture, handler, biz, store, model, and API conventions"),
+	)
+
 	PrintClosingTips(o.project.M.ProjectName)
 }
 

@@ -26,7 +26,7 @@ func (h *Handler) Create{{.Web.R.SingularName}}(c context.Context, ctx *app.Requ
 
 	var rq {{.M.APIAlias}}.Create{{.Web.R.SingularName}}Request
 	if err := ctx.BindAndValidate(&rq); err != nil {
-		writeResponse(ctx, nil, errorsx.ErrBind.WithMessage(err.Error()))
+		writeResponse(ctx, nil, errorsx.ErrBind.Wrap(err))
 		return
 	}
 	if err := h.val.ValidateCreate{{.Web.R.SingularName}}Request(c, &rq); err != nil {
@@ -43,7 +43,7 @@ func (h *Handler) Update{{.Web.R.SingularName}}(c context.Context, ctx *app.Requ
 	var rq {{.M.APIAlias}}.Update{{.Web.R.SingularName}}Request
 	rq.{{.Web.R.SingularName}}ID = ctx.Param("{{.Web.R.SingularLowerFirst}}ID")
 	if err := ctx.BindAndValidate(&rq); err != nil {
-		writeResponse(ctx, nil, errorsx.ErrBind.WithMessage(err.Error()))
+		writeResponse(ctx, nil, errorsx.ErrBind.Wrap(err))
 		return
 	}
 	if err := h.val.ValidateUpdate{{.Web.R.SingularName}}Request(c, &rq); err != nil {
@@ -72,7 +72,7 @@ func (h *Handler) Delete{{.Web.R.SingularName}}(c context.Context, ctx *app.Requ
 func (h *Handler) Delete{{.Web.R.CollectionName}}(c context.Context, ctx *app.RequestContext) {
 	var rq {{.M.APIAlias}}.Delete{{.Web.R.CollectionName}}Request
 	if err := ctx.BindAndValidate(&rq); err != nil {
-		writeResponse(ctx, nil, errorsx.ErrBind.WithMessage(err.Error()))
+		writeResponse(ctx, nil, errorsx.ErrBind.Wrap(err))
 		return
 	}
 	if err := h.val.ValidateDelete{{.Web.R.CollectionName}}Request(c, &rq); err != nil {
@@ -108,7 +108,7 @@ func (h *Handler) Get{{.Web.R.SingularName}}(c context.Context, ctx *app.Request
 func (h *Handler) List{{.Web.R.SingularName}}(c context.Context, ctx *app.RequestContext) {
 	var rq {{.M.APIAlias}}.List{{.Web.R.SingularName}}Request
 	if err := ctx.BindAndValidate(&rq); err != nil {
-		writeResponse(ctx, nil, errorsx.ErrBind.WithMessage(err.Error()))
+		writeResponse(ctx, nil, errorsx.ErrBind.Wrap(err))
 		return
 	}
 	if err := h.val.ValidateList{{.Web.R.SingularName}}Request(c, &rq); err != nil {

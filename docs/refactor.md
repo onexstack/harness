@@ -342,7 +342,7 @@ type Interface interface {
 3. **日志**：`slog`/`log` 结构化日志，消息英文、snake_case key，敏感信息脱敏。
 4. **服务间通信**：命令走 Lark 通道（imserver 不直调 botserver）；仅 botserver→llmserver 的 AI 调用经 **Clientset** 类型化客户端（OpenAI 兼容 HTTP）。不引入 gRPC/消息队列做服务间 RPC（`internal/pkg/kafka` 保留给 `oai-mqserver`）。
 5. **eino 编排**：llmserver 用 eino adk `deep.New` + `Runner`（复用 opsassist 成熟组合）；botserver 经 `clientset.LLMServer()` 调 llmserver。
-6. **nil 指针解引用**：遵循 `convention misc`——对**明确不可能为 nil 的指针**直接用 `*p` 解引用（如 SDK 契约保证存在的字段、内部构造的结构体）；只有外部 API/SDK 可能返回 nil 的**可选字段**才用 `ptr.From`/`ptr.FromOr`。迁移 opsassist 代码时，把 `ptr.Deref(event.Event.Message.MessageType, "")` 这类「SDK 保证存在」的取值改为直接 `*event.Event.Message.MessageType`。禁止手写 `&value` 取地址（用 `ptr.To`）。
+6. **nil 指针解引用**：遵循 `convention code-quality`——对**明确不可能为 nil 的指针**直接用 `*p` 解引用（如 SDK 契约保证存在的字段、内部构造的结构体）；只有外部 API/SDK 可能返回 nil 的**可选字段**才用 `ptr.From`/`ptr.FromOr`。迁移 opsassist 代码时，把 `ptr.Deref(event.Event.Message.MessageType, "")` 这类「SDK 保证存在」的取值改为直接 `*event.Event.Message.MessageType`。禁止手写 `if p != nil { v = *p }`，也禁止手写 `&value` 取地址（用 `ptr.To`）。
 7. **命名**：`LLMServer`/`BotServer`/`IMServer` 作为 proto service 名与 Go 类型前缀。
 8. **幂等/去重**：消息按 `MsgID` 去重（现有 `store/message.go` 已实现，imserver 保留）。
 

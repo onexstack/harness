@@ -102,6 +102,9 @@ ones.
 → `convention_rest-api` — URI naming, HTTP methods, versioning, pagination
 → `convention_grpc` — proto organization, interceptors, status errors, TLS/mTLS
 
+**Web server (only `harness create webserver` projects or services with a Handler → Biz → Store layout):**
+→ `convention_webserver` — component boundaries, layering, wiring, config, clientset, Handler/Biz/Store/Model/API rules, asyncstore, new-resource SOP
+
 **Project structure & architecture:**
 → `convention_architecture` — Clean Architecture layers, dependency rules
 → `convention_directory` — cmd/internal/pkg layout, naming rules
@@ -144,7 +147,8 @@ ones.
 → `convention_refactoring` — coverage-adaptive, tool-driven transforms
 → `convention_troubleshooting` — root cause methodology, pprof, race detection
 → `convention_observability` — metrics, tracing, three-pillar model
-→ `convention_misc` — pointer handling with ptr package, nil/empty checks
+→ `convention_code-quality` — ptr.From/FromOr vs nil guards, defensive checks, TrimSpace, protobuf @gotags
+→ `convention_misc` — retired; redirects to code-quality
 
 ### Step 3: Apply the conventions
 

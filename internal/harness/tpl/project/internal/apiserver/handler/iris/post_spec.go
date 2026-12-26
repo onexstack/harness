@@ -26,7 +26,7 @@ func (h *Handler) Create{{$D.R.SingularName}}(ctx iris.Context) {
 
 	var rq {{.M.APIAlias}}.Create{{$D.R.SingularName}}Request
 	if err := ctx.ReadJSON(&rq); err != nil {
-		writeResponse(ctx, nil, errorsx.ErrBind.WithMessage(err.Error()))
+		writeResponse(ctx, nil, errorsx.ErrBind.Wrap(err))
 		return
 	}
 	if err := h.val.ValidateCreate{{$D.R.SingularName}}Request(ctx.Request().Context(), &rq); err != nil {
@@ -43,7 +43,7 @@ func (h *Handler) Update{{$D.R.SingularName}}(ctx iris.Context) {
 	var rq {{.M.APIAlias}}.Update{{$D.R.SingularName}}Request
 	rq.{{$D.R.SingularName}}ID = ctx.Params().GetString("{{$D.R.SingularLowerFirst}}ID")
 	if err := ctx.ReadJSON(&rq); err != nil {
-		writeResponse(ctx, nil, errorsx.ErrBind.WithMessage(err.Error()))
+		writeResponse(ctx, nil, errorsx.ErrBind.Wrap(err))
 		return
 	}
 	if err := h.val.ValidateUpdate{{$D.R.SingularName}}Request(ctx.Request().Context(), &rq); err != nil {
@@ -72,7 +72,7 @@ func (h *Handler) Delete{{$D.R.SingularName}}(ctx iris.Context) {
 func (h *Handler) Delete{{$D.R.CollectionName}}(ctx iris.Context) {
 	var rq {{.M.APIAlias}}.Delete{{$D.R.CollectionName}}Request
 	if err := ctx.ReadJSON(&rq); err != nil {
-		writeResponse(ctx, nil, errorsx.ErrBind.WithMessage(err.Error()))
+		writeResponse(ctx, nil, errorsx.ErrBind.Wrap(err))
 		return
 	}
 	if err := h.val.ValidateDelete{{$D.R.CollectionName}}Request(ctx.Request().Context(), &rq); err != nil {
@@ -110,7 +110,7 @@ func (h *Handler) Get{{$D.R.SingularName}}(ctx iris.Context) {
 func (h *Handler) List{{$D.R.SingularName}}(ctx iris.Context) {
 	var rq {{.M.APIAlias}}.List{{$D.R.SingularName}}Request
 	if err := ctx.ReadQuery(&rq); err != nil {
-		writeResponse(ctx, nil, errorsx.ErrBind.WithMessage(err.Error()))
+		writeResponse(ctx, nil, errorsx.ErrBind.Wrap(err))
 		return
 	}
 	if err := h.val.ValidateList{{$D.R.SingularName}}Request(ctx.Request().Context(), &rq); err != nil {
@@ -131,7 +131,7 @@ func (h *Handler) {{ $op.Name }}(ctx iris.Context) {
 {{- end }}{{- end }}
 {{- if $op.HasBody }}
 	if err := ctx.ReadJSON(&rq); err != nil {
-		writeResponse(ctx, nil, errorsx.ErrBind.WithMessage(err.Error()))
+		writeResponse(ctx, nil, errorsx.ErrBind.Wrap(err))
 		return
 	}
 {{- end }}

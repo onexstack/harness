@@ -26,6 +26,7 @@ Use `harness` MCP tools to accelerate development:
 ### Development Standards
 - `harness convention architecture` — Get Clean Architecture conventions: layered design, dependency rules, testability, and the miniblog reference implementation
 - `harness convention coding` — Get the full Go coding standard: formatting, naming, imports, functions, packages, testing, and best practices
+- `harness convention code-quality` — MANDATORY: ptr.From/FromOr instead of nil guards, no redundant defensive checks, no meaningless strings.TrimSpace, protobuf @gotags and thin handlers
 - `harness convention commit` — Get commit conventions: Conventional Commits format, branching strategy, and merge request guidelines
 - `harness convention dev-system` — Get the standardised development system design: the three-step methodology, convention catalog, and implementation strategy
 - `harness convention directory` — Get directory structure conventions: cmd/, internal/, pkg/ layout, naming, and file organisation rules
@@ -34,7 +35,7 @@ Use `harness` MCP tools to accelerate development:
 - `harness convention id-generation` — Get ID generation conventions: resource ID format, reference ID patterns, and generation rules
 - `harness convention klog` — Get klog logging conventions for Kubernetes-ecosystem components: klog.InfoS/ErrorS, log levels, structured KObj/KRef usage
 - `harness convention logging` — Get mandatory logging rules: English-only, structured KV format, log levels, past tense, no sensitive data
-- `harness convention misc` — Get miscellaneous coding conventions: pointer handling with ptr package, avoiding unnecessary nil/empty checks
+- `harness convention misc` — Retired: use `harness convention code-quality` for pointer handling, defensive checks, TrimSpace, and protobuf tags
 - `harness convention onexstack` — Get the complete onexstack package catalog: all reusable packages with APIs, signatures, and usage patterns
 - `harness convention onexstack-reuse` — MANDATORY RULE: Always check and reuse onexstack/onexstack packages BEFORE writing any new code
 - `harness convention overview` — Get the complete index of Go development conventions with importance levels, recommended Go packages, and tools
@@ -131,11 +132,11 @@ Use `harness convention <name>` to retrieve the full document.
 
 | Convention | Command | Summary |
 |-----------|---------|---------|
+| Code Quality & Signal Hygiene | `harness convention code-quality` | Code Quality & Signal Hygiene |
 | Error Return Conventions | `harness convention error-return` | Error Return Conventions |
 | ErrorX Package Design | `harness convention errorsx` | ErrorX Package Design |
 | KLog Conventions | `harness convention klog` | KLog Conventions |
 | Logging Conventions | `harness convention logging` | Logging Conventions |
-| Miscellaneous Conventions | `harness convention misc` | Miscellaneous Conventions |
 | OneXStack Package Catalog | `harness convention onexstack` | OneXStack Package Catalog |
 | OneXStack Reuse-First Principle | `harness convention onexstack-reuse` | OneXStack Reuse-First Principle |
 | Go Conventions Overview | `harness convention overview` | Go Conventions Overview |

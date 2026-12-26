@@ -46,6 +46,7 @@ A complete Go project development methodology underpins the entire system, spann
 - Error Handling (`harness convention error-return`)
 - Versioning (`harness convention version`)
 - Directory Structure (`harness convention directory`)
+- Web Server Architecture for `harness create webserver` projects or services with a Handler → Biz → Store layout (`harness convention webserver`: boundaries, layering, handler, biz, store, model, API, asyncstore, SOP)
 - Code Review Standards & Template
 
 ### Standardize (标准化) — Base Libraries & Frameworks

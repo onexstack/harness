@@ -44,6 +44,23 @@ func TestTheErrorReturnCardCarriesItsChecks(t *testing.T) {
 	assert.Contains(t, out, "Run `harness convention check <paths>`")
 }
 
+// TestTheCodeQualityCardCarriesItsChecks keeps the consolidated rule set from
+// silently losing its machine-checkable half: a YAML typo would make LoadAll
+// skip the card, and convention check would report nothing.
+func TestTheCodeQualityCardCarriesItsChecks(t *testing.T) {
+	c, err := Load("code-quality")
+	require.NoError(t, err)
+
+	var kinds []string
+	for _, r := range c.Rules {
+		if r.Check != nil {
+			kinds = append(kinds, r.Check.Rule)
+		}
+	}
+	assert.Contains(t, kinds, "ptr-if-deref")
+	assert.Contains(t, kinds, "trimspace-empty")
+}
+
 // TestAnEmptyCardSaysSoRatherThanInventingRules keeps the five reference-style
 // documents honest: a card with no extractable rules must not fabricate a
 // heading list that reads like guidance.

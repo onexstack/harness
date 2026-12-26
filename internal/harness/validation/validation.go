@@ -35,6 +35,7 @@ var (
 // "../../evil" must fail here instead of being flattened into a file inside the
 // project.
 func ValidateKind(kind string) error {
+	// harness:ignore code-quality-r04: whitespace-only kind is invalid
 	if strings.TrimSpace(kind) == "" {
 		return errors.New("kind cannot be empty")
 	}
@@ -59,6 +60,7 @@ func ValidateKind(kind string) error {
 // name, because that name is used verbatim as a directory name and as a package
 // clause (internal/<component>, "package <component>").
 func ValidateBinaryName(binaryName string) error {
+	// harness:ignore code-quality-r04: whitespace-only binary name is invalid
 	if strings.TrimSpace(binaryName) == "" {
 		return errors.New("binary name cannot be empty")
 	}

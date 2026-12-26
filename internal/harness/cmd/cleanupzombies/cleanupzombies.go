@@ -127,6 +127,7 @@ func (o *CleanupZombiesOptions) Complete() error {
 
 // Validate ensures provided inputs are valid.
 func (o *CleanupZombiesOptions) Validate() error {
+	// harness:ignore code-quality-r04: whitespace-only process name is invalid
 	if o.ProcessName != "" && strings.TrimSpace(o.ProcessName) == "" {
 		return fmt.Errorf("process name cannot be empty if specified")
 	}

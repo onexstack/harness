@@ -32,6 +32,7 @@ func RenderEvent(ev agentcli.Event, drop ...string) string {
 					text = strings.ReplaceAll(text, token, "")
 				}
 			}
+			// harness:ignore code-quality-r04: blank-line detection in rendering
 			if strings.TrimSpace(text) == "" {
 				continue
 			}

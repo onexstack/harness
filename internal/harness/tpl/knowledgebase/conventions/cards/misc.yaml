@@ -1,14 +1,8 @@
 use: misc
-title: Miscellaneous Conventions
-short: 'Get miscellaneous coding conventions: pointer handling with ptr package, avoiding unnecessary nil/empty checks'
+title: Miscellaneous Conventions (Retired)
+short: 'Retired: use code-quality for pointer handling, defensive checks, strings.TrimSpace, and protobuf tags'
 doc: misc/misc.md
 rules:
-    - id: misc-r01
-      level: mandatory
-      statement: Internal API contracts should be enforced at the source. If a store/loader returns data missing required fields, fix the store/loader rather than adding nil checks at every call s…
-    - id: misc-r02
-      level: recommended
-      statement: Defensive checks on public APIs are reasonable. Functions exposed to external callers (e.g., HTTP handlers) should validate input — this is normal parameter validation.
-    - id: misc-r03
-      level: mandatory
-      statement: The "just to be safe" trap. Every "just in case" nil check adds a branch that will never execute. Over time, readers cannot distinguish checks that are business-critical from redu…
+    - id: misc-r00
+      level: reference
+      statement: 'This convention is retired. Use `code-quality` for pointer handling with the ptr package, redundant defensive checks, strings.TrimSpace, and protobuf/handler conventions.'

@@ -87,5 +87,10 @@ go.lint.defensive: tools.verify.golangci-lint ## Check only for "dead nil/empty 
 	@golangci-lint run -c $(PROJ_ROOT_DIR)/.golangci-defensive.yaml \
 		$(PROJ_ROOT_DIR)/internal/... $(PROJ_ROOT_DIR)/cmd/...
 
+go.convention.check: verify.assets ## Run the local convention checks; fail on findings.
+	@echo "===========> Running convention checks"
+	@CGO_ENABLED=$(CGO_ENABLED) $(GO) run ./cmd/harness convention check \
+		--rules code-quality-r01,code-quality-r04 --fail-on-findings ./internal ./cmd
+
 # Phony targets (prevent conflicts between files and target names)
-.PHONY: go.build.verify go.build.% go.build go.format go.tidy go.test go.cover go.lint go.lint.defensive
+.PHONY: go.build.verify go.build.% go.build go.format go.tidy go.test go.cover go.lint go.lint.defensive go.convention.check

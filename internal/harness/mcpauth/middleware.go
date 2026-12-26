@@ -50,6 +50,7 @@ const HeaderName = "Authorization"
 // prevent. A deployment that genuinely wants no token uses the CLI's explicit
 // escape hatch and says so on stderr.
 func RequireToken(token string) (func(http.Handler) http.Handler, error) {
+	// harness:ignore code-quality-r04: whitespace-only token is invalid
 	if strings.TrimSpace(token) == "" {
 		return nil, ErrEmptyToken
 	}

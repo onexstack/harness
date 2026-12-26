@@ -26,7 +26,7 @@ func (h *Handler) Create{{$D.R.SingularName}}(c *fiber.Ctx) error {
 
 	var rq {{.M.APIAlias}}.Create{{$D.R.SingularName}}Request
 	if err := c.BodyParser(&rq); err != nil {
-		return writeResponse(c, nil, errorsx.ErrBind.WithMessage(err.Error()))
+		return writeResponse(c, nil, errorsx.ErrBind.Wrap(err))
 	}
 	if err := h.val.ValidateCreate{{$D.R.SingularName}}Request(c.UserContext(), &rq); err != nil {
 		return writeResponse(c, nil, err)
@@ -41,7 +41,7 @@ func (h *Handler) Update{{$D.R.SingularName}}(c *fiber.Ctx) error {
 	var rq {{.M.APIAlias}}.Update{{$D.R.SingularName}}Request
 	rq.{{$D.R.SingularName}}ID = c.Params("{{$D.R.SingularLowerFirst}}ID")
 	if err := c.BodyParser(&rq); err != nil {
-		return writeResponse(c, nil, errorsx.ErrBind.WithMessage(err.Error()))
+		return writeResponse(c, nil, errorsx.ErrBind.Wrap(err))
 	}
 	if err := h.val.ValidateUpdate{{$D.R.SingularName}}Request(c.UserContext(), &rq); err != nil {
 		return writeResponse(c, nil, err)
@@ -67,7 +67,7 @@ func (h *Handler) Delete{{$D.R.SingularName}}(c *fiber.Ctx) error {
 func (h *Handler) Delete{{$D.R.CollectionName}}(c *fiber.Ctx) error {
 	var rq {{.M.APIAlias}}.Delete{{$D.R.CollectionName}}Request
 	if err := c.BodyParser(&rq); err != nil {
-		return writeResponse(c, nil, errorsx.ErrBind.WithMessage(err.Error()))
+		return writeResponse(c, nil, errorsx.ErrBind.Wrap(err))
 	}
 	if err := h.val.ValidateDelete{{$D.R.CollectionName}}Request(c.UserContext(), &rq); err != nil {
 		return writeResponse(c, nil, err)
@@ -102,7 +102,7 @@ func (h *Handler) Get{{$D.R.SingularName}}(c *fiber.Ctx) error {
 func (h *Handler) List{{$D.R.SingularName}}(c *fiber.Ctx) error {
 	var rq {{.M.APIAlias}}.List{{$D.R.SingularName}}Request
 	if err := c.QueryParser(&rq); err != nil {
-		return writeResponse(c, nil, errorsx.ErrBind.WithMessage(err.Error()))
+		return writeResponse(c, nil, errorsx.ErrBind.Wrap(err))
 	}
 	if err := h.val.ValidateList{{$D.R.SingularName}}Request(c.UserContext(), &rq); err != nil {
 		return writeResponse(c, nil, err)
@@ -121,7 +121,7 @@ func (h *Handler) {{ $op.Name }}(c *fiber.Ctx) error {
 {{- end }}{{- end }}
 {{- if $op.HasBody }}
 	if err := c.BodyParser(&rq); err != nil {
-		return writeResponse(c, nil, errorsx.ErrBind.WithMessage(err.Error()))
+		return writeResponse(c, nil, errorsx.ErrBind.Wrap(err))
 	}
 {{- end }}
 	resp, err := h.biz.{{ $D.R.BusinessFactoryName }}().{{ $op.Name }}(c.UserContext(), &rq)

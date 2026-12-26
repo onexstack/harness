@@ -52,17 +52,21 @@ func Provide{{. | kind}}Client(cfg *Config) {{. | lowerkind}}.Interface {
 
 {{- if .Web.WithPreloader }}
 // ProvideAStore creates and returns an asynchronous store factory.
-func ProvideAStore(ctx context.Context) asyncstore.Factory {
+func ProvideAStore(ctx context.Context) (asyncstore.Factory, error) {
 	return asyncstore.NewStore(ctx, 30*time.Minute)
 }
 {{- end }}
 
 // NewDependencies initializes all components that need to be started but are not directly stored.
 // This is typically used for side-effects or warming up caches.
-func NewDependencies(ctx context.Context{{- if .Web.WithPreloader }}, _ asyncstore.Factory{{- end -}}) *Dependencies {
+func NewDependencies(ctx context.Context{{- if .Web.WithPreloader }}, factory asyncstore.Factory{{- end -}}) *Dependencies {
 	{{- if .Web.WithPreloader }}
-	// Simulate cache warmup or check.
-	fakeItem, _ := asyncstore.S.Fake().Get("fixed-item-001")
+	// Simulate cache warmup or check through the injected factory.
+	fakeItem, ok := factory.Fake().Get("fixed-item-001")
+	if !ok {
+		slog.WarnContext(ctx, "fake cache warmup item is missing", "item", "fixed-item-001")
+		return &Dependencies{}
+	}
 	slog.DebugContext(ctx, "successfully retrieved fake cache data", "data", fakeItem.String())
 	{{- end }}
 

@@ -142,5 +142,6 @@ RIGHT:
 ## Related Resources
 
 - **Full package catalog**: Search the knowledge base for `onexstack.md` — complete list of all available `onexstack/onexstack` packages with API signatures and usage examples
+- **Code quality**: `harness convention code-quality` — pointer rules (`ptr.From`/`ptr.FromOr`/`ptr.To`), redundant defensive checks, `strings.TrimSpace`, generated API consistency
 - **Error package**: `harness convention errorsx` — ErrorX type design and usage
 - **Project scaffold**: `harness convention scaffold` — project generation and structure

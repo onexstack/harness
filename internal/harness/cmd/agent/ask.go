@@ -85,6 +85,7 @@ func (o *AskOptions) complete(args []string) error {
 		o.question = args[0]
 	}
 
+	// harness:ignore code-quality-r04: blank CLI question is rejected at the boundary
 	if strings.TrimSpace(o.question) == "" {
 		return fmt.Errorf("需要一个问题：`harness agent ask \"…\"`，或用 --file 给出")
 	}

@@ -27,7 +27,7 @@ func (h *Handler) Create{{$D.R.SingularName}}(c context.Context, ctx *app.Reques
 
 	var rq {{.M.APIAlias}}.Create{{$D.R.SingularName}}Request
 	if err := ctx.BindAndValidate(&rq); err != nil {
-		writeResponse(ctx, nil, errorsx.ErrBind.WithMessage(err.Error()))
+		writeResponse(ctx, nil, errorsx.ErrBind.Wrap(err))
 		return
 	}
 	if err := h.val.ValidateCreate{{$D.R.SingularName}}Request(c, &rq); err != nil {
@@ -44,7 +44,7 @@ func (h *Handler) Update{{$D.R.SingularName}}(c context.Context, ctx *app.Reques
 	var rq {{.M.APIAlias}}.Update{{$D.R.SingularName}}Request
 	rq.{{$D.R.SingularName}}ID = ctx.Param("{{$D.R.SingularLowerFirst}}ID")
 	if err := ctx.BindAndValidate(&rq); err != nil {
-		writeResponse(ctx, nil, errorsx.ErrBind.WithMessage(err.Error()))
+		writeResponse(ctx, nil, errorsx.ErrBind.Wrap(err))
 		return
 	}
 	if err := h.val.ValidateUpdate{{$D.R.SingularName}}Request(c, &rq); err != nil {
@@ -73,7 +73,7 @@ func (h *Handler) Delete{{$D.R.SingularName}}(c context.Context, ctx *app.Reques
 func (h *Handler) Delete{{$D.R.CollectionName}}(c context.Context, ctx *app.RequestContext) {
 	var rq {{.M.APIAlias}}.Delete{{$D.R.CollectionName}}Request
 	if err := ctx.BindAndValidate(&rq); err != nil {
-		writeResponse(ctx, nil, errorsx.ErrBind.WithMessage(err.Error()))
+		writeResponse(ctx, nil, errorsx.ErrBind.Wrap(err))
 		return
 	}
 	if err := h.val.ValidateDelete{{$D.R.CollectionName}}Request(c, &rq); err != nil {
@@ -109,7 +109,7 @@ func (h *Handler) Get{{$D.R.SingularName}}(c context.Context, ctx *app.RequestCo
 func (h *Handler) List{{$D.R.SingularName}}(c context.Context, ctx *app.RequestContext) {
 	var rq {{.M.APIAlias}}.List{{$D.R.SingularName}}Request
 	if err := ctx.BindAndValidate(&rq); err != nil {
-		writeResponse(ctx, nil, errorsx.ErrBind.WithMessage(err.Error()))
+		writeResponse(ctx, nil, errorsx.ErrBind.Wrap(err))
 		return
 	}
 	if err := h.val.ValidateList{{$D.R.SingularName}}Request(c, &rq); err != nil {
@@ -130,7 +130,7 @@ func (h *Handler) {{ $op.Name }}(c context.Context, ctx *app.RequestContext) {
 {{- end }}{{- end }}
 {{- if $op.HasBody }}
 	if err := ctx.BindAndValidate(&rq); err != nil {
-		writeResponse(ctx, nil, errorsx.ErrBind.WithMessage(err.Error()))
+		writeResponse(ctx, nil, errorsx.ErrBind.Wrap(err))
 		return
 	}
 {{- end }}

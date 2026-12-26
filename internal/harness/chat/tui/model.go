@@ -994,6 +994,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		// a picture under the sentence that explains it reads better than a
 		// message that is neither.
 		cmds := make([]tea.Cmd, 0, 2)
+		// harness:ignore code-quality-r04: blank chat input is not sent
 		if strings.TrimSpace(msg.text) != "" {
 			cmds = append(cmds, m.sendMessage(msg.text))
 		}

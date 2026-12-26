@@ -93,9 +93,13 @@ lint: ## Static analysis with golangci-lint (uses .golangci.yaml).
 lint.defensive: ## Gate on dead nil/empty guards (uses .golangci-defensive.yaml).
 	@$(MAKE) go.lint.defensive
 
+convention.check: ## Run the local convention checks (fails on findings).
+	@$(MAKE) go.convention.check
+
 # `lint` is intentionally not a gate: .golangci.yaml enables every linter with no
-# exclusions and reports pre-existing issues. The green gate is lint.defensive.
-verify: lint.defensive cover verify.assets ## Run the CI gates that do not need a cluster.
+# exclusions and reports pre-existing issues. The green gates are lint.defensive
+# and convention.check.
+verify: lint.defensive convention.check cover verify.assets ## Run the CI gates that do not need a cluster.
 	@echo "===========> All verification gates passed"
 
 verify.assets: ## Verify the embedded template zip is up to date.
@@ -141,5 +145,5 @@ help: Makefile ## Show available targets and usage.
 	@echo -e "$$USAGE_OPTIONS"
 
 # Pseudo targets (to avoid conflicts with files that may have the same name as the targets)
-.PHONY: all build build.multiarch image push test cover clean lint lint.defensive verify \
+.PHONY: all build build.multiarch image push test cover clean lint lint.defensive convention.check verify \
 	tidy format generate install add-copyright deps help

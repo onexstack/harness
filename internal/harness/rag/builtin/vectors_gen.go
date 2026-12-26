@@ -1471,6 +1471,94 @@ var builtinChunks = []chunkData{
 		EmbedVec: nil,
 	},
 	{
+		Content: "---\nuse: code-quality\ntitle: Code Quality \u0026 Signal Hygiene\nshort: 'MANDATORY: ptr.From/FromOr instead of nil guards, no redundant defensive checks, no meaningless strings.TrimSpace, protobuf @gotags and thin handlers'\ngroup: Coding Standards\n---\n\nThe specification documents have been processed into AI-friendly content\n\n# Code Quality \u0026 Signal Hygiene (代码质量与有效信号)\n\n\u003e **Level**: 强制 (Mandatory) | **Scope**: All Go services and generated projects | **Rule**: Every branch must be able to decide something.\n\nCode that checks a condition which cannot be false is not defensive — it is noise. It hides the checks that matter, inflates review time, and makes readers believe a contract is weaker than it is. These rules keep only the checks that carry information.",
+		Metadata: map[string]string{
+			"section": "(preamble)",
+			"source": "conventions/coding/code-quality.md",
+		},
+		EmbedVec: nil,
+	},
+	{
+		Content: "Scope and Vocabulary\n\n- **信任边界 (trust boundary)**: user input (HTTP/CLI), external API/SDK responses, configuration files, and database reads. Values crossing a trust boundary get validated.\n- **内部契约 (internal contract)**: values validated by the constructor, produced in the same function, or guaranteed by the store/biz layer. These do not get re-validated at every call site.\n- **归一化一次 (normalize once)**: when free-form text must tolerate surrounding spaces, call `strings.TrimSpace` once at the entry point, write the normalized value back, and use it everywhere afterwards.\n\n`safety` stays responsible for runtime hazards (nil interface, slice aliasing, defer in loops, numeric overflow). This convention decides **whether a check should exist at all**.",
+		Metadata: map[string]string{
+			"section": "",
+			"source": "conventions/coding/code-quality.md",
+		},
+		EmbedVec: nil,
+	},
+	{
+		Content: "Rule 1 (Mandatory): No Nil Guards Around Dereference\n\nUse `github.com/onexstack/onexstack/pkg/ptr` instead of hand-written guards. `ptr.From` returns the zero value when the pointer is nil; `ptr.FromOr` returns the supplied default. Both are nil-safe.\n\n```go\n// ✗ nil guard that only re-implements ptr.From\nvar reasoning bool\nif req.Generation.Reasoning != nil {\n    reasoning = *req.Generation.Reasoning\n}\n\n// ✓\nreasoning = ptr.From(req.Generation.Reasoning)\n```\n\n```go\n// ✗ nil guard that only re-implements ptr.FromOr\nreasoning := b.deps.DefaultReasoning\nif req.Generation.Reasoning != nil {\n    reasoning = *req.Generation.Reasoning\n}\n\n// ✓\nreasoning = ptr.FromOr(req.Generation.Reasoning, b.deps.DefaultReasoning)\n```\n\n**A pointer the contract guarantees non-nil is dereferenced directly.** Do not wrap it in `ptr.From` to look safe; that erases the contract.\n\n```go\n// ✓ svc is built by the constructor and is never nil\nname := svc.Name\n```",
+		Metadata: map[string]string{
+			"section": "",
+			"source": "conventions/coding/code-quality.md",
+		},
+		EmbedVec: nil,
+	},
+	{
+		Content: "PATCH semantics are the exception\n\nA nil optional field in an update request means “not provided — keep the old value”. That is a real decision, not a redundant guard, and must stay:\n\n```go\n// ✓ PATCH: only overwrite when the caller supplied the field\nif p.Name != nil {\n    room.Name = *p.Name\n}\n\n// ✓ PATCH: only write the map key when the caller supplied the column\nif p.Name != nil {\n    updates[\"name\"] = *p.Name\n}\n```\n\nReplacing these with `room.Name = ptr.From(p.Name)` would clear the old value on every partial update. The same applies to map keys: writing the zero value creates a key that did not exist before.",
+		Metadata: map[string]string{
+			"section": "",
+			"source": "conventions/coding/code-quality.md",
+		},
+		EmbedVec: nil,
+	},
+	{
+		Content: "Rule 2 (Mandatory): Pointer Construction and Comparison\n\nDo not hand-roll pointer helpers. Use the package:\n\n| Need | Use |\n|---|---|\n| Create a pointer | `ptr.To(v)` |\n| Dereference, nil → zero value | `ptr.From(p)` |\n| Dereference, nil → default | `ptr.FromOr(p, def)` |\n| Compare two pointers | `ptr.Equal(a, b)` |\n| Compare pointer with value | `ptr.EqualTo(p, v)` |\n| Map a non-nil value | `ptr.Map(p, f)` |\n| Shallow copy | `ptr.Clone(p)` / `ptr.CloneBy(p, f)` |\n| Nil test when a test is genuinely needed | `ptr.IsNil(p)` / `ptr.IsNotNil(p)` |\n\n```go\n// ✗ temporary variable just to take its address\nparams := model.JobParams(*rq.Params)\njobM.Params = \u0026params\n\n// ✓\njobM.Params = ptr.To(model.JobParams(*rq.Params))\n```\n\nThe full API table lives in `convention onexstack` (`pkg/ptr`).",
+		Metadata: map[string]string{
+			"section": "",
+			"source": "conventions/coding/code-quality.md",
+		},
+		EmbedVec: nil,
+	},
+	{
+		Content: "Rule 3 (Mandatory): Delete Redundant Defensive Checks\n\n\u003e **Only write a nil/empty check when the data source can genuinely produce nil/empty.**\n\nWhether a field “might be empty” depends on its **source**, not its type. A `string` field fed by a loader that guarantees non-empty values needs no check.\n\n| Data source | Check needed? | Why |\n|---|---|---|\n| External API response, optional field | Yes | The remote contract permits nil/empty at any time |\n| User input / HTTP / CLI parameters | Yes | Parameter validation is business logic |\n| Public function parameters | Yes | The function does not control its callers |\n| External API response, required field | No | The contract guarantees a value |\n| Internal store/biz returned data | Usually no | The lower layer owns data completeness |\n| Value constructed in the current function | No | Its fields are fully controlled here |\n| Assigning a default to an optional field | Yes | Defaulting is real behavior, not a guard |\n\nBefore adding `if field == \"\"`, ask:\n\n```text\n1. Where does the value come from?\n   ├── external API / SDK → optional? → check\n   ├── user input → check\n   └── internal store / just constructed → continue\n\n2. Does the source contract guarantee a value?\n   ├── yes → no check\n   └── no / unknown → continue",
+		Metadata: map[string]string{
+			"section": "",
+			"source": "conventions/coding/code-quality.md",
+		},
+		EmbedVec: nil,
+	},
+	{
+		Content: "3. If I remove the check, what is the worst case?\n   ├── blank output → accept, remove the check\n   ├── wrong business result → keep the check\n   └── panic / nil dereference → keep the check, or fix the source\n```\n\n**Fix the source, not every call site.** If a store returns records missing required fields, repair the store. If a slice always contains names, express that in the type or the constructor instead of checking each element.\n\n```go\n// ✗ names come from a validated caller; Skills().Get guarantees a record on nil error\nfor _, name := range names {\n    if name == \"\" {\n        continue\n    }\n    if record, err := resources.Skills().Get(ctx, where.F(\"name\", name)); err == nil \u0026\u0026 record != nil {\n        out = append(out, record)\n    }\n}\n\n// ✓\nfor _, name := range names {\n    record, err := resources.Skills().Get(ctx, where.F(\"name\", name))\n    if err != nil {\n        continue\n    }\n    out = append(out, record)\n}\n```\n\nKeep `record != nil` only if the store contract allows `(nil, nil)`. Verify the contract before deleting it.",
+		Metadata: map[string]string{
+			"section": "",
+			"source": "conventions/coding/code-quality.md",
+		},
+		EmbedVec: nil,
+	},
+	{
+		Content: "Rule 4 (Mandatory): No Meaningless `strings.TrimSpace`\n\nIdentifiers, names, enums, IDs, and paths are matched verbatim. If the caller sends surrounding whitespace, that is invalid input — reject it, do not silently repair it.\n\n```go\n// ✗ hides a malformed identifier behind a trim\nif strings.TrimSpace(name) == \"\" {\n    continue\n}\n\n// ✓ whitespace is part of the value and makes it invalid\nif name == \"\" || name != strings.TrimSpace(name) {\n    return errInvalidName\n}\n```\n\nWhen a field genuinely accepts free-form text, normalize it **once at the entry point** and reuse the result:\n\n```go\n// ✓ normalize once, then test the normalized value\ntrimmed := strings.TrimSpace(raw)\nif trimmed == \"\" {\n    return errEmptyInput\n}\n// use trimmed from here on\n```\n\nDo **not** replace `strings.TrimSpace(x) == \"\"` with `x == \"\"` mechanically: a whitespace-only value would then become valid. Do not scatter `TrimSpace` through business logic; the boundary owns normalization.\n\nRendering and parsing code that tests “is this line blank?” is presentation logic, not validation. Keep the trim and document the exception with a suppression comment:\n\n```go\n// harness:ignore code-quality-r04: blank-line detection in transcript rendering\nif strings.TrimSpace(line) == \"\" {\n    ...\n}\n```",
+		Metadata: map[string]string{
+			"section": "",
+			"source": "conventions/coding/code-quality.md",
+		},
+		EmbedVec: nil,
+	},
+	{
+		Content: "Rule 5 (Mandatory): Protobuf `@gotags` and Thin Handlers\n\nEvery new resource API is generated with `harness create api`; do not hand-write files the generator owns. Generated protobuf request fields used by an HTTP transport must carry binding tags:\n\n```proto\nmessage GetPostRequest {\n  // @gotags: uri:\"postID\"\n  string postID = 1;\n}\n\nmessage ListPostRequest {\n  // @gotags: form:\"offset\"\n  int64 offset = 1;\n  // @gotags: form:\"limit\"\n  int64 limit = 2;\n}\n```\n\n`json` tags are added only when the default protobuf JSON mapping is not what the API needs.\n\nHandlers stay thin and follow the generated template (`internal/harness/tpl/project/internal/apiserver/handler/gin`):\n\n- `handler.go` defines `Handler{biz, val}` and registers routes from `init()`.\n- Each method is a short pass-through to `core.HandleJSONRequest`, `core.HandleUriRequest`, `core.HandleQueryRequest`, or `core.HandleAllRequest`.\n- Request binding, validation, and error rendering stay in `core`; do not hand-write `ShouldBind` or a response envelope in the handler.\n\n`init()` is allowed **only** for route self-registration here. Resource initialization still follows `convention design-patterns`, which prohibits `init()`.",
+		Metadata: map[string]string{
+			"section": "",
+			"source": "conventions/coding/code-quality.md",
+		},
+		EmbedVec: nil,
+	},
+	{
+		Content: "Machine Checks and Suppression\n\nTwo rules are deterministic and run through `harness convention check`:\n\n| Rule | Check | What it reports |\n|---|---|---|\n| `code-quality-r01` | `go_ast:ptr-if-deref` | `if p != nil { v = *p }` that can be replaced by `ptr.From`/`ptr.FromOr` |\n| `code-quality-r04` | `go_ast:trimspace-empty` | `strings.TrimSpace(x) == \"\"` / `!= \"\"` used as an emptiness test |\n\nThe checks are deliberately conservative: they skip PATCH-style guards, `_test.go`, generated files, and non-comparable forms. A legitimate exception is documented in place:\n\n```go\n// harness:ignore code-quality-r04: blank-line detection\n```\n\nRun them locally (other conventions may have their own findings, so scope the run to these two rules):\n\n```bash\nharness convention check --rules code-quality-r01,code-quality-r04 --fail-on-findings ./internal ./cmd\n```",
+		Metadata: map[string]string{
+			"section": "",
+			"source": "conventions/coding/code-quality.md",
+		},
+		EmbedVec: nil,
+	},
+	{
+		Content: "Migration Notes\n\n1. **Never bulk-replace PATCH guards.** Nil means “keep the old value”; `ptr.From` writes a zero value.\n2. **Never bulk-replace `TrimSpace(x) == \"\"` with `x == \"\"`.** Hoist the trim and reuse it, reject whitespace input, or suppress with a reason.\n3. **Do not add checks to satisfy a reviewer.** If the source guarantees the value, the check is dead code; fix the source or the type.\n4. **Proto changes are generated changes.** Update `harness create api` templates first, then regenerate the project.",
+		Metadata: map[string]string{
+			"section": "",
+			"source": "conventions/coding/code-quality.md",
+		},
+		EmbedVec: nil,
+	},
+	{
 		Content: "---\nuse: concurrency\ntitle: Concurrency Conventions\nshort: 'Get Go concurrency conventions: goroutine ownership, channel patterns, and race avoidance'\ngroup: Coding Standards\n---\n\n\n\nThe specification documents have been processed into AI-friendly content\n\n# Go Concurrency Conventions (Go 并发规范)\n\nGo's concurrency model is built on goroutines and channels. Goroutines are cheap but not free — every goroutine is a resource that must be managed. The goal is structured concurrency: every goroutine has a clear owner, a predictable exit, and proper error propagation.",
 		Metadata: map[string]string{
 			"section": "(preamble)",
@@ -3351,7 +3439,15 @@ var builtinChunks = []chunkData{
 		EmbedVec: nil,
 	},
 	{
-		Content: "Common Mistakes\n\n| Mistake | Fix |\n|---|---|\n| Returning typed nil from function | Return explicit `nil` when value is nil |\n| Writing to nil map | Initialize with `make()` or literal |\n| Append without considering aliasing | Use full slice expression `a[:len(a):len(a)]` |\n| `defer` inside loop | Extract loop body to function |\n| Unchecked integer conversion | Bounds-check before converting |\n| Direct float equality | Use epsilon comparison |\n| Returning internal references | Return copies from exported functions |\n| Nil map field in struct | Lazy-init or use constructor |\n\n\u003e **Level:** 强制 (Mandatory). Safety bugs are among the hardest to reproduce. These rules prevent the most common Go runtime panics and silent data corruption patterns.",
+		Content: "Common Mistakes\n\n| Mistake | Fix |\n|---|---|\n| Returning typed nil from function | Return explicit `nil` when value is nil |\n| Writing to nil map | Initialize with `make()` or literal |\n| Append without considering aliasing | Use full slice expression `a[:len(a):len(a)]` |\n| `defer` inside loop | Extract loop body to function |\n| Unchecked integer conversion | Bounds-check before converting |\n| Direct float equality | Use epsilon comparison |\n| Returning internal references | Return copies from exported functions |\n| Nil map field in struct | Lazy-init or use constructor |",
+		Metadata: map[string]string{
+			"section": "",
+			"source": "conventions/coding/safety.md",
+		},
+		EmbedVec: nil,
+	},
+	{
+		Content: "Related Rules\n\nWhether a guard should exist at all is decided by `convention code-quality`: it covers `ptr.From`/`ptr.FromOr`, redundant defensive nil/empty checks, and meaningless `strings.TrimSpace`. This document covers what to do once a guard is genuinely needed.\n\n\u003e **Level:** 强制 (Mandatory). Safety bugs are among the hardest to reproduce. These rules prevent the most common Go runtime panics and silent data corruption patterns.",
 		Metadata: map[string]string{
 			"section": "",
 			"source": "conventions/coding/safety.md",
@@ -3999,121 +4095,8 @@ var builtinChunks = []chunkData{
 		EmbedVec: nil,
 	},
 	{
-		Content: "---\nuse: misc\ntitle: Miscellaneous Conventions\nshort: 'Get miscellaneous coding conventions: pointer handling with ptr package, avoiding unnecessary nil/empty checks'\ngroup: Platform \u0026 Development\n---\n\n\n\nThe specification documents have been processed into AI-friendly content\n\n# Miscellaneous Code Conventions",
+		Content: "---\nuse: misc\ntitle: Miscellaneous Conventions (Retired)\nshort: 'Retired: use code-quality for pointer handling, defensive checks, strings.TrimSpace, and protobuf tags'\ngroup: Platform \u0026 Development\n---\n\nThe specification documents have been processed into AI-friendly content\n\n# Miscellaneous Conventions (Retired)\n\nThis convention is retired. Its two sections — pointer handling with\n`github.com/onexstack/onexstack/pkg/ptr` and avoiding unnecessary\nnil/empty-string checks — now live in:\n\n```bash\nharness convention code-quality\n```\n\nThat document is the single authoritative source. Do not follow the\nold anti-pattern table that suggested writing `if ptr != nil` before a\ndereference; use `ptr.From` / `ptr.FromOr` instead (see `code-quality-r01`).\n",
 		Metadata: map[string]string{
-			"section": "(preamble)",
-			"source": "conventions/misc/misc.md",
-		},
-		EmbedVec: nil,
-	},
-	{
-		Content: "nil Pointer Dereference\n\nThe project uniformly uses `github.com/onexstack/onexstack/pkg/ptr` for nil-pointer operations. Hand-written pointer helper functions are prohibited. If a pointer is guaranteed to have a value, dereference directly with `*Name` — do not use the `ptr` package.",
-		Metadata: map[string]string{
-			"section": "",
-			"source": "conventions/misc/misc.md",
-		},
-		EmbedVec: nil,
-	},
-	{
-		Content: "ptr.To — Create a pointer\n\n```go\n// Correct\njobM.Params = ptr.To(model.JobParams(*rq.Params))\n\n// Wrong: no hand-written temp-variable address-taking\nparams := model.JobParams(*rq.Params)\njobM.Params = \u0026params\n```",
-		Metadata: map[string]string{
-			"section": "",
-			"source": "conventions/misc/misc.md",
-		},
-		EmbedVec: nil,
-	},
-	{
-		Content: "ptr.From — Safe dereference (returns zero value when nil)\n\n```go\n// Correct: reads optional field, uses zero value when nil\nname := ptr.From(job.Name)\n\n// Wrong: direct dereference may panic\nname := *job.Name\n```",
-		Metadata: map[string]string{
-			"section": "",
-			"source": "conventions/misc/misc.md",
-		},
-		EmbedVec: nil,
-	},
-	{
-		Content: "ptr.FromOr — Dereference with custom default\n\n```go\n// Returns custom default when pointer is nil\nlimit := ptr.FromOr(rq.Limit, 10)\n```",
-		Metadata: map[string]string{
-			"section": "",
-			"source": "conventions/misc/misc.md",
-		},
-		EmbedVec: nil,
-	},
-	{
-		Content: "ptr.Map — Apply a function to a pointer value\n\n```go\n// Applies transform when pointer is non-nil; returns nil when nil\nresult := ptr.Map(rq.Params, func(p v1.JobParams) model.JobParams {\n    return model.JobParams(p)\n})\n```",
-		Metadata: map[string]string{
-			"section": "",
-			"source": "conventions/misc/misc.md",
-		},
-		EmbedVec: nil,
-	},
-	{
-		Content: "ptr.Equal — Safe comparison of two pointers\n\n```go\nif ptr.Equal(a, b) { ... }  // true when both nil or both point to equal values\n```",
-		Metadata: map[string]string{
-			"section": "",
-			"source": "conventions/misc/misc.md",
-		},
-		EmbedVec: nil,
-	},
-	{
-		Content: "ptr Package Function Quick Reference\n\n| Function | Signature | Purpose |\n|---|---|---|\n| `ptr.To` | `func To[T any](v T) *T` | Create a pointer |\n| `ptr.From` | `func From[T any](v *T) T` | Safe dereference (nil → zero value) |\n| `ptr.FromOr` | `func FromOr[T any](ptr *T, def T) T` | Safe dereference (nil → custom default) |\n| `ptr.Map` | `func Map[F, T any](p *F, f func(F) T) *T` | Nil-safe function mapping |\n| `ptr.Equal` | `func Equal[T comparable](a, b *T) bool` | Nil-safe equality comparison |\n| `ptr.IsNil` | `func IsNil[T any](p *T) bool` | Check if pointer is nil |\n| `ptr.IsNotNil` | `func IsNotNil[T any](p *T) bool` | Check if pointer is non-nil |\n| `ptr.Clone` | `func Clone[T any](p *T) *T` | Shallow copy (nil → nil) |",
-		Metadata: map[string]string{
-			"section": "",
-			"source": "conventions/misc/misc.md",
-		},
-		EmbedVec: nil,
-	},
-	{
-		Content: "Common Anti-Patterns (Prohibited)\n\n| Anti-Pattern | Explanation | Correct Approach |\n|---|---|---|\n| Direct `*ptr` without nil check | May panic | Check `if ptr != nil` first |\n| Hand-written `\u0026value` instead of `ptr.To()` | Inconsistent | Use `ptr.To(value)` |\n| Direct access of proto field `.Name` | Not nil-safe | Use `.GetName()` |\n| Passing proto message by value | Violates project convention | Always use pointer |\n| Using `\u0026item` inside a loop | Variable address reuse causes bugs | Use `ptr.To(item)` or index access |\n| Hand-written temp-variable address-taking | `t := x; p = \u0026t` | `p = ptr.To(x)` |",
-		Metadata: map[string]string{
-			"section": "",
-			"source": "conventions/misc/misc.md",
-		},
-		EmbedVec: nil,
-	},
-	{
-		Content: "Problem Description\n\nThe codebase contains many `if field == \"\"` or `if field != \"\"` checks scattered throughout business logic. Many of these are redundant — the fields being checked are already guaranteed non-empty at their data source. These defensive checks never actually trigger, yet they bloat the code and increase cognitive load.\n\n**Typical code smell:**\n\n```go\nfor _, a := range res.Agents {\n    if a.Name != \"\" {          // ← a.Name is guaranteed non-empty by the loader\n        names = append(names, a.Name)\n    }\n}\n\nfor _, w := range watchers {\n    if w.UserName != \"\" {      // ← on-call system guarantees UserName is non-empty\n        names = append(names, w.UserName)\n    }\n}\n```",
-		Metadata: map[string]string{
-			"section": "",
-			"source": "conventions/misc/misc.md",
-		},
-		EmbedVec: nil,
-	},
-	{
-		Content: "Core Principle\n\n\u003e **Only write a nil/empty check when the data source can genuinely produce nil/empty.**\n\u003e\n\u003e Whether a field \"might be empty\" depends on its **data source**, not its type. Even a `string` type field does not need checking if its source guarantees non-empty values.",
-		Metadata: map[string]string{
-			"section": "",
-			"source": "conventions/misc/misc.md",
-		},
-		EmbedVec: nil,
-	},
-	{
-		Content: "Decision Table\n\n| Data Source | Check Needed? | Explanation |\n|---|---|---|\n| **External API response (optional fields)** | Yes | External services may return nil/empty; `*string` + `omitempty` fields can be empty at any time |\n| **User input / HTTP request params** | Yes | Valid parameter validation is part of business logic |\n| **Function parameters (public functions)** | Yes | Public functions do not control callers; must defend against invalid input |\n| **External API response (required fields)** | No | If the API contract guarantees the field has a value, checking is redundant |\n| **Internal system returned data** | Usually no | Store/Biz layers should guarantee data completeness |\n| **Data just constructed in the current function** | No | Self-constructed structs have fully controlled field values |\n| **Assigning default values to optional fields** | Yes | `if x == \"\" { x = \"default\" }` is legitimate default-value logic |",
-		Metadata: map[string]string{
-			"section": "",
-			"source": "conventions/misc/misc.md",
-		},
-		EmbedVec: nil,
-	},
-	{
-		Content: "Decision Flowchart\n\nBefore writing `if field == \"\"`, ask three questions:\n\n```text\n1. Where does this field's data come from?\n   ├── External API / SDK response → Check field definition: is it *string/omitempty?\n   ├── User HTTP request → Needs validation\n   ├── Internal store/loader/service → Continue below\n   └── Just constructed here → No check needed\n\n2. Does the data source have a contract guaranteeing non-empty?\n   ├── Yes → No check needed\n   └── No / uncertain → Depends on context\n\n3. If I skip the check, what's the worst case?\n   ├── Empty string gets concatenated into output (blank display) → Acceptable, no check\n   ├── Empty string causes business logic error → Check needed\n   └── Empty string causes panic/nil pointer → Check needed\n```",
-		Metadata: map[string]string{
-			"section": "",
-			"source": "conventions/misc/misc.md",
-		},
-		EmbedVec: nil,
-	},
-	{
-		Content: "Common Anti-Patterns\n\n| Anti-Pattern | Explanation |\n|---|---|\n| `for _, x := range list { if x.Name != \"\" { use(x.Name) } }` | If list comes from internal system and Name always has a value, the if is redundant |\n| `if result != \"\" { use(result) } else { return err }` | If result comes from pure computation and cannot be empty, the else branch is dead code |\n| `if obj.Field == \"\" \u0026\u0026 obj.OtherField == \"\" { ... }` | Compound checks on multiple fields that cannot be empty doubles the noise |\n| Defensive nil checks on loop iteration variables inside `for` | If slice elements cannot be zero-valued, the check only adds indentation |",
-		Metadata: map[string]string{
-			"section": "",
-			"source": "conventions/misc/misc.md",
-		},
-		EmbedVec: nil,
-	},
-	{
-		Content: "Supplementary Notes\n\n1. **Compile-time safety beats runtime checks.** If a field truly cannot be empty, express it through the type system (e.g., `Name string` rather than `Name *string`) instead of checking at runtime.\n\n2. **Internal API contracts should be enforced at the source.** If a store/loader returns data missing required fields, fix the store/loader rather than adding nil checks at every call site.\n\n3. **Defensive checks on public APIs are reasonable.** Functions exposed to external callers (e.g., HTTP handlers) should validate input — this is normal parameter validation.\n\n4. **The \"just to be safe\" trap.** Every \"just in case\" nil check adds a branch that will never execute. Over time, readers cannot distinguish checks that are business-critical from redundant defensive ones, making the code harder to understand and maintain.\n\n5. **切片/映射的声明与字段空值判断是两回事。** 本节针对的是业务字段（`string`/`*string`）的**空值判断**；切片/映射声明遵循 `harness convention coding`——slice 用 `var s []T`（nil 是合法零值），map 仅在写入前 `make`。二者互不冲突。",
-		Metadata: map[string]string{
-			"section": "",
 			"source": "conventions/misc/misc.md",
 		},
 		EmbedVec: nil,
@@ -4479,7 +4462,7 @@ var builtinChunks = []chunkData{
 		EmbedVec: nil,
 	},
 	{
-		Content: "Normalize (规范化) — Development Conventions\n\n- Software Architecture (`harness convention architecture`)\n- Logging (`harness convention logging`)\n- REST API (`harness convention rest-api`)\n- Go Coding Standards (`harness convention coding`)\n- Commit Standards (`harness convention commit`)\n- Error Handling (`harness convention error-return`)\n- Versioning (`harness convention version`)\n- Directory Structure (`harness convention directory`)\n- Code Review Standards \u0026 Template",
+		Content: "Normalize (规范化) — Development Conventions\n\n- Software Architecture (`harness convention architecture`)\n- Logging (`harness convention logging`)\n- REST API (`harness convention rest-api`)\n- Go Coding Standards (`harness convention coding`)\n- Commit Standards (`harness convention commit`)\n- Error Handling (`harness convention error-return`)\n- Versioning (`harness convention version`)\n- Directory Structure (`harness convention directory`)\n- Web Server Architecture for `harness create webserver` projects or services with a Handler → Biz → Store layout (`harness convention webserver`: boundaries, layering, handler, biz, store, model, API, asyncstore, SOP)\n- Code Review Standards \u0026 Template",
 		Metadata: map[string]string{
 			"section": "",
 			"source": "conventions/overview/development-standards-framework.md",
@@ -4671,7 +4654,7 @@ var builtinChunks = []chunkData{
 		EmbedVec: nil,
 	},
 	{
-		Content: "Related Resources\n\n- **Full package catalog**: Search the knowledge base for `onexstack.md` — complete list of all available `onexstack/onexstack` packages with API signatures and usage examples\n- **Error package**: `harness convention errorsx` — ErrorX type design and usage\n- **Project scaffold**: `harness convention scaffold` — project generation and structure",
+		Content: "Related Resources\n\n- **Full package catalog**: Search the knowledge base for `onexstack.md` — complete list of all available `onexstack/onexstack` packages with API signatures and usage examples\n- **Code quality**: `harness convention code-quality` — pointer rules (`ptr.From`/`ptr.FromOr`/`ptr.To`), redundant defensive checks, `strings.TrimSpace`, generated API consistency\n- **Error package**: `harness convention errorsx` — ErrorX type design and usage\n- **Project scaffold**: `harness convention scaffold` — project generation and structure",
 		Metadata: map[string]string{
 			"section": "",
 			"source": "conventions/pkg/onexstack-reuse-principle.md",
@@ -4951,7 +4934,7 @@ var builtinChunks = []chunkData{
 		EmbedVec: nil,
 	},
 	{
-		Content: "4.5 `pkg/ptr` — Generic Pointer Utilities\n\n**Import:** `github.com/onexstack/onexstack/pkg/ptr`\n\n| API | Signature | Description |\n|-----|-----------|-------------|\n| `To[T]` | `func To[T any](v T) *T` | Convert value to pointer |\n| `From[T]` | `func From[T any](v *T) T` | Dereference pointer (zero value if nil) |\n| `FromOr[T]` | `func FromOr[T any](ptr *T, def T) T` | Dereference with default fallback |\n| `IsNil[T]` | `func IsNil[T any](p *T) bool` | Check if pointer is nil |\n| `IsNotNil[T]` | `func IsNotNil[T any](p *T) bool` | Check if pointer is not nil |\n| `Clone[T]` | `func Clone[T any](p *T) *T` | Shallow clone of pointer value |\n| `CloneBy[T]` | `func CloneBy[T any](p *T, f func(T) T) *T` | Clone with transformation |\n| `Equal[T comparable]` | `func Equal[T comparable](a, b *T) bool` | Compare two pointers |\n| `EqualTo[T comparable]` | `func EqualTo[T comparable](p *T, v T) bool` | Check if pointer equals value |\n| `Map[F, T]` | `func Map[F, T any](p *F, f func(F) T) *T` | Apply function to pointer value |\n| `AllPtrFieldsNil` | `func AllPtrFieldsNil(obj interface{}) bool` | Check if all pointer fields in struct are nil |",
+		Content: "4.5 `pkg/ptr` — Generic Pointer Utilities\n\n**Import:** `github.com/onexstack/onexstack/pkg/ptr`\n\n**Usage rules:** `harness convention code-quality` (r01/r02) — prefer `ptr.From`/`ptr.FromOr` over hand-written nil guards; use `ptr.To` instead of taking a temporary variable's address.\n\n| API | Signature | Description |\n|-----|-----------|-------------|\n| `To[T]` | `func To[T any](v T) *T` | Convert value to pointer |\n| `From[T]` | `func From[T any](v *T) T` | Dereference pointer (zero value if nil) |\n| `FromOr[T]` | `func FromOr[T any](ptr *T, def T) T` | Dereference with default fallback |\n| `IsNil[T]` | `func IsNil[T any](p *T) bool` | Check if pointer is nil |\n| `IsNotNil[T]` | `func IsNotNil[T any](p *T) bool` | Check if pointer is not nil |\n| `Clone[T]` | `func Clone[T any](p *T) *T` | Shallow clone of pointer value |\n| `CloneBy[T]` | `func CloneBy[T any](p *T, f func(T) T) *T` | Clone with transformation |\n| `Equal[T comparable]` | `func Equal[T comparable](a, b *T) bool` | Compare two pointers |\n| `EqualTo[T comparable]` | `func EqualTo[T comparable](p *T, v T) bool` | Check if pointer equals value |\n| `Map[F, T]` | `func Map[F, T any](p *F, f func(F) T) *T` | Apply function to pointer value |\n| `AllPtrFieldsNil` | `func AllPtrFieldsNil(obj interface{}) bool` | Check if all pointer fields in struct are nil |",
 		Metadata: map[string]string{
 			"section": "",
 			"source": "conventions/pkg/onexstack.md",
@@ -5475,6 +5458,334 @@ var builtinChunks = []chunkData{
 		Metadata: map[string]string{
 			"section": "",
 			"source": "conventions/web/web-frontend.md",
+		},
+		EmbedVec: nil,
+	},
+	{
+		Content: "---\nuse: webserver\ntitle: Web Server Conventions\nshort: 'Applies only to harness create webserver projects or services with a Handler → Biz → Store layout: boundaries, layering, handler, biz, store, model, API, asyncstore, SOP'\ngroup: Web Backend\n---\n\n# Web Server Conventions\n\n\u003e **适用前提（Scope）**：只有满足以下任一条件的代码才使用本规范约束：\n\u003e 1. 由 `harness create webserver` 生成的代码；\n\u003e 2. 服务组件明确采用 **Handler → Biz → Store** 三层结构（HTTP 适配 / 业务编排 / 持久化分离）。\n\u003e\n\u003e 不采用该结构的代码（简单 CLI、脚本、非分层工具库、单一 main 包等）不适用本规范；请改用 `harness convention architecture`、`coding` 等通用规范。\n\n本规范面向上述 webserver 项目（Gin/GORM、Clean Architecture）。分层通用原则见 `harness convention architecture`，REST 语义见 `harness convention rest-api`，错误模型见 `harness convention error-return`；本规范只写 webserver 项目的落地约束。",
+		Metadata: map[string]string{
+			"section": "(preamble)",
+			"source": "conventions/web/webserver.md",
+		},
+		EmbedVec: nil,
+	},
+	{
+		Content: "1. 服务定位与组件边界\n\n| 组件 | 职责 | 存储 | 入口 |\n|---|---|---|---|\n| **webserver** | 业务对象 REST CRUD：`/v1/\u003cplural\u003e`；HTTP 适配 + 业务编排 + GORM 持久化 | 自有 DB（SQLite/MySQL/PostgreSQL） | `cmd/\u003cbinary\u003e`、`internal/\u003cserver\u003e` |\n| **apiserver** | Kubernetes 风格声明式 API：`/apis/\u003cgroup\u003e/\u003cversion\u003e` | etcd（genericregistry） | `internal/apiserver`、`pkg/apis` |\n| **controller-manager** | Reconcile 声明式资源 | 经 apiserver 读写 etcd | `internal/controller` |\n\n一句话边界：**webserver 管业务 CRUD，apiserver 管期望状态，controller-manager 管调谐**。\n\n- 禁止 webserver import `internal/apiserver`、`internal/registry`、`internal/controller` 或 `sigs.k8s.io/controller-runtime`。\n- 禁止 webserver 直连 etcd 写声明式数据；跨服务数据用「声明式 API + controller 同步」。\n- 禁止 webserver 与 controller-manager 共享同一张业务表。",
+		Metadata: map[string]string{
+			"section": "",
+			"source": "conventions/web/webserver.md",
+		},
+		EmbedVec: nil,
+	},
+	{
+		Content: "2. 分层与依赖矩阵\n\n```text\ncmd/\u003cbinary\u003e\n  └── internal/\u003cserver\u003e (Wire)\n        ├── handler ──► biz ──► store ──► model\n        │      └──► validation ──► store\n        └── pkg/clientset ◄── biz（出站 HTTP）\n```\n\n只允许自上而下单向依赖：\n\n| 层 | 允许 import | 禁止 import |\n|---|---|---|\n| `handler` | gin、core、biz、validation、metrics | store、gorm、clientset、业务分支 |\n| `biz` | store、model、conversion、errno、clientset、where、otel、slog；gorm 仅 `ErrRecordNotFound` | `*gorm.DB` 字段、链式 SQL、gin |\n| `store` | model、genericstore、where、gorm、storelogger | biz、errno、handler |\n| `model` | gorm、rid、`onexstack/pkg/store/registry` | biz、store、handler、validation、`internal/registry` |\n| `validation` | store、errno、genericvalidation、API 类型 | handler、biz |\n| `conversion` | model、API 类型、core | store、handler、biz |\n| `errno` | errorsx | 其他业务包 |\n| `pkg/clientset` | resty、options | biz、store |\n\n\u003e 区分两个 registry：`model` 允许 `onexstack/pkg/store/registry`（GORM 迁移表）；禁止本仓库 `internal/registry`（apiserver REST 存储封装）。",
+		Metadata: map[string]string{
+			"section": "",
+			"source": "conventions/web/webserver.md",
+		},
+		EmbedVec: nil,
+	},
+	{
+		Content: "3. 命名映射\n\n| 概念 | 规则 | `post` 示例 |\n|---|---|---|\n| 资源（导出） | PascalCase 单数 | `Post` |\n| 资源（包/文件/字段） | 小写单数 | `post` |\n| 复数（路由/proto） | 小写复数 | `posts` |\n| 表名前缀 | `\u003cbinary\u003e` 的 `-` → `_` | `demo_apiserver` |\n| 物理表 | `\u003ctablePrefix\u003e_\u003cresource\u003e` | `demo_apiserver_post` |\n| 路由 | `/v1/\u003cplural\u003e`、`/v1/\u003cplural\u003e/:\u003cresource\u003eID` | `/v1/posts/:postID` |\n| API 类型 | `v1.\u003cResource\u003e` | `v1.Post` |\n| Model | `\u003cResource\u003eM` | `PostM` |\n| Store 接口/实现/构造 | `\u003cResource\u003eStore` / `\u003cresource\u003eStore` / `new\u003cResource\u003eStore` | `PostStore` / `postStore` / `newPostStore` |\n| Biz 接口/实现/构造 | `\u003cResource\u003eBiz` / `\u003cresource\u003eBiz` / `New` | `PostBiz` / `postBiz` / `post.New` |\n| 访问器 | `IBiz.\u003cResource\u003eV1()`、`IStore.\u003cResource\u003e()` | `PostV1()` / `Post()` |\n| 校验/转换 | `Validate\u003cRequestType\u003e`、`\u003cResource\u003eMTo\u003cResource\u003eV1` | `ValidateCreatePostRequest` |\n| 错误 | `Err\u003cResource\u003e\u003cOp\u003eFailed`、`Err\u003cResource\u003eNotFound` | `ErrPostCreateFailed` |",
+		Metadata: map[string]string{
+			"section": "",
+			"source": "conventions/web/webserver.md",
+		},
+		EmbedVec: nil,
+	},
+	{
+		Content: "4.1 cmd 与 Wire\n\n- `cmd/\u003cbinary\u003e` 只做编排：调用 `options` 与 onexstack `app.NewApp`；禁止在 `main/run` 手工构造 store/biz/handler/clientset。\n- Wire 是唯一装配入口；修改 provider 后 `make generate` 并提交 `wire_gen.go`，禁止手改生成物。\n- `ServerOptions` 必须实现 `AddFlags`、`Complete() error`、`Validate() error`、`Config() (*\u003cserver\u003e.Config, error)`，并保留 `var _ app.FlagSetOptions = (*ServerOptions)(nil)`。\n- `Validate()` 用 `utilerrors.NewAggregate(errs)` 聚合全部叶子错误，禁止遇到第一个错误就返回。\n- 配置校验只写代码：禁止 `validate:\"...\"` tag；`Complete()` 不做网络/DB IO。",
+		Metadata: map[string]string{
+			"section": "",
+			"source": "conventions/web/webserver.md",
+		},
+		EmbedVec: nil,
+	},
+	{
+		Content: "4.2 配置\n\n```yaml\ninsecure:\n  addr: 0.0.0.0:5555\n  timeout: 30s\nsecure:\n  disabled: true\notel:\n  endpoint: 127.0.0.1:4317\n```\n\n- YAML key 必须与 `mapstructure` 嵌套一致；`InsecureServingOptions` 标记 `mapstructure:\"insecure\"`，就必须写 `insecure.addr`，不能写顶层 `addr`。\n- DB DSN/路径来自配置；内存 SQLite 仅用于开发/测试；生产代码禁止硬编码 `/tmp/...`。\n- 修改配置时同时更新仓库配置与用户配置（`~/.\u003cproject\u003e/\u003cbinary\u003e.yaml`）。",
+		Metadata: map[string]string{
+			"section": "",
+			"source": "conventions/web/webserver.md",
+		},
+		EmbedVec: nil,
+	},
+	{
+		Content: "4.3 生命周期\n\n- OTel 通过 `app.WithPreRunHook` / `app.WithPreShutdownHook` 管理，不进入 `\u003cserver\u003e.Config`。\n- 启动后等待 `ctx.Done()`，用 10s 超时 `GracefulStop`；服务注册先注销再关闭。",
+		Metadata: map[string]string{
+			"section": "",
+			"source": "conventions/web/webserver.md",
+		},
+		EmbedVec: nil,
+	},
+	{
+		Content: "5. clientset 三种机制\n\n| 机制 | 用途 | 位置 | 生成方式 |\n|---|---|---|---|\n| #1 外部 HTTP clientset | webserver 调第三方/内部 HTTP | `pkg/clientset/typed/\u003cclient\u003e` | 手写 typed + aggregate，Wire 注入 |\n| #2 fz-clientgen REST SDK | 对外提供 webserver Go SDK | `pkg/generated/\u003cserver\u003eclient` | proto 注解 + `make protoc` |\n| #3 k8s code-generator | 声明式 API | `pkg/apis` + `pkg/generated` | `make gen-k8s` |\n\n选择顺序：etcd/CRD 声明式 → #3；webserver 出站 HTTP → #1；对外 REST SDK → #2；否则不建 clientset，内部访问用 `store.IStore`。三种机制不得混用，实例必须 Wire 注入，禁止在 biz 内 `NewForConfig` / `resty.New()`。",
+		Metadata: map[string]string{
+			"section": "",
+			"source": "conventions/web/webserver.md",
+		},
+		EmbedVec: nil,
+	},
+	{
+		Content: "6. Handler 层\n\nHandler 是 HTTP 适配层：**绑定参数 → 校验 → 调用 biz → 写响应**。它不持有 store，不写业务分支，不构造 clientset。",
+		Metadata: map[string]string{
+			"section": "",
+			"source": "conventions/web/webserver.md",
+		},
+		EmbedVec: nil,
+	},
+	{
+		Content: "6.1 单 Handler + Registrar\n\n每个资源只在 `handler/\u003cresource\u003e.go` 中定义 `*Handler` 的方法，用 `init(){ Register(...) }` 注册路由：\n\n```go\nfunc init() {\n    Register(func(engine *gin.RouterGroup, h *Handler, mws ...gin.HandlerFunc) {\n        rg := engine.Group(\"/posts\", mws...)\n        rg.POST(\"\", h.CreatePost)\n        rg.PUT(\"/:postID\", h.UpdatePost)\n        rg.DELETE(\"/:postID\", h.DeletePost)\n        rg.DELETE(\"\", h.DeletePosts)\n        rg.GET(\"/:postID\", h.GetPost)\n        rg.GET(\"\", h.ListPost)\n    })\n}\n```\n\n- 禁止新增 `PostHandler` 接口、`postHandler` 结构体或独立 `gin.Engine`。\n- `Register` 收到的 `engine` 已经是 `/v1` group：资源内只写 `/posts`，禁止再建 `/v1`。\n- 子路由统一以 `/` 开头（`/:postID`）；`mws...` 由上层统一传入，鉴权中间件只在这里挂载。",
+		Metadata: map[string]string{
+			"section": "",
+			"source": "conventions/web/webserver.md",
+		},
+		EmbedVec: nil,
+	},
+	{
+		Content: "6.2 绑定 helper\n\n必须使用 onexstack `core` 的 helper，并按数据来源选择；每个 helper 都要传入对应的 `Validate\u003cRequestType\u003e` 方法，禁止传 `nil`：\n\n| 请求数据位置 | helper | 典型方法 |\n|---|---|---|\n| 仅 JSON body | `core.HandleJSONRequest` | `Create`、`DeleteCollection` |\n| 仅 query/form | `core.HandleQueryRequest` | `List` |\n| 仅 URI 参数 | `core.HandleUriRequest` | `Get`、`Delete` |\n| URI + JSON body | `core.HandleAllRequest` | `Update` |\n| 无请求体、固定响应 | `core.WriteResponse` | `Healthz` |\n\n```go\nfunc (h *Handler) CreatePost(c *gin.Context) {\n    core.HandleJSONRequest(c, h.biz.PostV1().Create, h.val.ValidateCreatePostRequest)\n}\n```\n\n反例：`c.ShouldBindJSON(\u0026rq)`（绕过 `ErrBind`/默认值/校验）、`core.HandleJSONRequest(..., nil)`。",
+		Metadata: map[string]string{
+			"section": "",
+			"source": "conventions/web/webserver.md",
+		},
+		EmbedVec: nil,
+	},
+	{
+		Content: "6.3 薄 Handler\n\nHandler 只允许：开 span、绑定、校验、调用 `h.biz.\u003cResource\u003eV1()`、写响应。禁止访问 `store`/`gorm`/`clientset`，禁止 if/else 业务规则或错误码映射。\n\n```go\n// 禁止：越过 biz 直接访问 store\npostM := \u0026model.PostM{}\nh.biz.Store().Post().Create(c.Request.Context(), postM)\n```",
+		Metadata: map[string]string{
+			"section": "",
+			"source": "conventions/web/webserver.md",
+		},
+		EmbedVec: nil,
+	},
+	{
+		Content: "6.4 span 与 ctx\n\n每个 handler 必须开 span、`defer span.End()`，并把带 span 的 ctx 写回 `c.Request`：\n\n```go\nfunc (h *Handler) UpdatePost(c *gin.Context) {\n    ctx, span := otel.Tracer(\"handler\").Start(c.Request.Context(), \"Handler.UpdatePost\")\n    defer span.End()\n    c.Request = c.Request.WithContext(ctx)\n\n    metrics.M.RecordResourceUpdate(ctx, \"post\")\n    core.HandleAllRequest(c, h.biz.PostV1().Update, h.val.ValidateUpdatePostRequest)\n}\n```\n\n六类操作（Create/Get/Update/Delete/DeleteCollection/List）都要有 span 与 metrics；新增资源前先扩展 `pkg/metrics`。",
+		Metadata: map[string]string{
+			"section": "",
+			"source": "conventions/web/webserver.md",
+		},
+		EmbedVec: nil,
+	},
+	{
+		Content: "6.5 Gin Engine 与中间件顺序\n\n必须 `gin.New()`，禁止 `gin.Default()`（隐式 Logger/Recovery 会与自定义链冲突）。固定顺序：\n\n```go\nengine := gin.New()\nengine.Use(\n    gin.Recovery(),\n    mw.NoCache,\n    mw.Cors(mw.DefaultCorsConfig()),\n    mw.Secure,\n    otelgin.Middleware(serviceName, otelgin.WithFilter(shouldRecordTelemetry)),\n    genericmw.Observability(),\n    mw.Context(),\n)\n```",
+		Metadata: map[string]string{
+			"section": "",
+			"source": "conventions/web/webserver.md",
+		},
+		EmbedVec: nil,
+	},
+	{
+		Content: "6.6 运维端点、鉴权与 WebSocket\n\n- `/healthz`、`/metrics`、pprof、`NoRoute` 统一在 `InstallGenericAPI` 注册；`/metrics` 不进入 trace；pprof 只在受控环境暴露。\n- 登录/刷新 token 等无版本端点挂在 engine 上；业务路由在 `/v1` group 上统一挂 `AuthnMiddleware` + `AuthzMiddleware`。\n- 中间件失败必须 `c.Abort()` 并返回真实 401/403；用户身份通过 `contextx` 注入，从 ctx 读取。\n- WebSocket 走独立路由（如 `GET /ws`），由 `WSHub` 管理连接，消息用 `protojson` 编解码；读写循环处理 ctx 取消，不阻塞 Gin 主链路。",
+		Metadata: map[string]string{
+			"section": "",
+			"source": "conventions/web/webserver.md",
+		},
+		EmbedVec: nil,
+	},
+	{
+		Content: "6.7 Handler 测试\n\n使用 `httptest` + `gin.SetMode(gin.TestMode)`，每个测试独立构造 engine，避免全局 `registrars` 串扰；覆盖绑定失败（400）、校验失败（400）、未找到（404）、成功（200）。",
+		Metadata: map[string]string{
+			"section": "",
+			"source": "conventions/web/webserver.md",
+		},
+		EmbedVec: nil,
+	},
+	{
+		Content: "7. Biz 层\n\nBiz 是业务编排层：**入参已是校验过的 DTO，产出 DTO 响应或 errno**。它通过 `store.IStore` 持久化，通过 `clientset.Interface` 访问外部 HTTP 服务。",
+		Metadata: map[string]string{
+			"section": "",
+			"source": "conventions/web/webserver.md",
+		},
+		EmbedVec: nil,
+	},
+	{
+		Content: "7.1 只依赖 IStore 和 clientset\n\n```go\ntype postBiz struct {\n    store     store.IStore\n    clientset clientset.Interface\n}\n```\n\n- 禁止持有 `*gorm.DB`、写 SQL、链式 GORM 查询。\n- 唯一允许的 GORM 引用是 `errors.Is(err, gorm.ErrRecordNotFound)`。\n- 需要事务时用 `store.TX`，不要自己拿 DB。",
+		Metadata: map[string]string{
+			"section": "",
+			"source": "conventions/web/webserver.md",
+		},
+		EmbedVec: nil,
+	},
+	{
+		Content: "7.2 每资源一个 XBiz 契约\n\n- 导出接口 `\u003cResource\u003eBiz`：Create/Update/Delete/DeleteCollection/Get/List + 空 `\u003cResource\u003eExpansion`。\n- 实现类型未导出 `\u003cresource\u003eBiz`，构造函数包内导出 `New(store, clientset)`。\n- 编译期断言 `var _ \u003cResource\u003eBiz = (*\u003cresource\u003eBiz)(nil)`。\n\n```go\ntype PostBiz interface {\n    Create(ctx context.Context, rq *v1.CreatePostRequest) (*v1.CreatePostResponse, error)\n    // ...\n    PostExpansion\n}\n\ntype postBiz struct { store store.IStore; clientset clientset.Interface }\n\nvar _ PostBiz = (*postBiz)(nil)\n\nfunc New(store store.IStore, clientset clientset.Interface) *postBiz {\n    return \u0026postBiz{store: store, clientset: clientset}\n}\n```",
+		Metadata: map[string]string{
+			"section": "",
+			"source": "conventions/web/webserver.md",
+		},
+		EmbedVec: nil,
+	},
+	{
+		Content: "7.3 IBiz 访问器\n\n`biz.IBiz` 通过 `\u003cResource\u003eV1()` 暴露资源能力；访问器每次 `return \u003cpkg\u003e.New(b.store, b.clientset)`，不缓存实例。新增资源只改 `IBiz` 和 `*biz` 的访问器，不改 `biz.ProviderSet`。\n\n```go\ntype IBiz interface {\n    Store() store.IStore\n    PostV1() postv1.PostBiz\n}\n\nfunc (b *biz) PostV1() postv1.PostBiz { return postv1.New(b.store, b.clientset) }\n```",
+		Metadata: map[string]string{
+			"section": "",
+			"source": "conventions/web/webserver.md",
+		},
+		EmbedVec: nil,
+	},
+	{
+		Content: "7.4 where 条件在 biz 构造\n\n- `where.F` / `where.P` 只在 biz 构造，store 只接收 `*where.Options`。\n- `where.F` 的 key 是 **GORM 列名**（snake_case，如 `\"post_id\"`），不是 Go 字段名、也不是 JSON 名。\n- validation 规则的 key 是 **Go 字段名**（如 `\"Offset\"`），两套命名空间不得混用。\n- `*where.Options` 每次新建，不跨调用复用（genericstore 重复应用会重复追加 clause）。\n\n```go\nwhr := where.F(\"post_id\", rq.PostID)\npostM, err := b.store.Post().Get(ctx, whr)\n```\n\n- `where.F` 的值为 slice 时依赖 GORM 生成 `IN`；内存 FakeStore 只做等值比较，不能假定同样语义。\n- `where.P(page, pageSize)` 是页号/页大小，不是 offset/limit；字段命名与语义必须一致。",
+		Metadata: map[string]string{
+			"section": "",
+			"source": "conventions/web/webserver.md",
+		},
+		EmbedVec: nil,
+	},
+	{
+		Content: "7.5 事务边界\n\n**必须使用 `store.TX`**：\n\n- 同一请求内两次及以上写操作。\n- 先查后写、读取-修改-写回（如 Update）。\n- 删除集合同时写关联表/审计。\n- 跨 store 的一致性操作。\n\n**不需要事务**：单次 CRUD、只读查询、包含外部 HTTP 调用的长流程（不要把网络调用包在 DB 事务里）。\n\n```go\nerr := b.store.TX(ctx, func(ctx context.Context) error {\n    if err := b.store.Post().Update(ctx, postM); err != nil {\n        return err\n    }\n    return b.store.Audit().Create(ctx, auditM)\n})\n```\n\n禁止 `s.DB().Begin()`、禁止嵌套 `TX`、禁止在回调里丢弃传入的 ctx。",
+		Metadata: map[string]string{
+			"section": "",
+			"source": "conventions/web/webserver.md",
+		},
+		EmbedVec: nil,
+	},
+	{
+		Content: "7.6 错误映射、日志与 span\n\n- store 返回原始错误；只有 biz 映射为 `errno.Err\u003cResource\u003e\u003cOp\u003eFailed` / `Err\u003cResource\u003eNotFound`。\n- `Get` 和 `Update` 在 `errors.Is(err, gorm.ErrRecordNotFound)` 时必须返回 NotFound（404），禁止落入 500。\n- `Delete`/`DeleteCollection` 保持幂等成功（generic store 会忽略 not-found），不要改成 404。\n- 每个 biz 方法用 `otel.Tracer(\"biz\").Start(ctx, \"\u003cresource\u003eBiz.\u003cMethod\u003e\")` 开 span；失败调用 `core.RecordSpanError`。\n- 日志用 `slog.InfoContext` / `slog.ErrorContext` + 结构化字段，禁止 `fmt.Printf`；字段名必须与资源一致（不要把 post 写成 job）。\n\n```go\nif err := b.store.Post().Create(ctx, postM); err != nil {\n    slog.ErrorContext(ctx, \"failed to create post\", \"error\", err)\n    return nil, errno.ErrPostCreateFailed.Wrap(err)\n}\n```\n\n- 需要保留 cause 时用 `ErrX.Wrap(err)`；`WithMessage` 返回副本并丢弃 cause，只用于对外覆盖脱敏文案。\n- 禁止 `WithMessage(err.Error())`：它会把 SQL/DSN/表名泄漏给客户端，同时丢失错误链。同一错误只映射一次。",
+		Metadata: map[string]string{
+			"section": "",
+			"source": "conventions/web/webserver.md",
+		},
+		EmbedVec: nil,
+	},
+	{
+		Content: "7.7 Update 与 List\n\n- `Update` 取出 model 后，必须把请求允许更新的字段显式赋值，并说明零值/可选字段策略，再调用 `store.Update`。禁止 `// TODO: Apply updates` 后直接 `Update`。\n- List 需要转换/富化时，使用 `errgroup` + `known.MaxErrGroupConcurrency` 限制并发，用 `sync.Map` 暂存，最后按输入顺序重组；纯内存、无 IO 的转换可以串行。\n\n```go\nif rq.Title != \"\" {\n    postM.Title = rq.Title\n}\n```",
+		Metadata: map[string]string{
+			"section": "",
+			"source": "conventions/web/webserver.md",
+		},
+		EmbedVec: nil,
+	},
+	{
+		Content: "7.8 asyncstore 使用\n\n- asyncstore 是进程内只读缓存/假数据，不是持久化；biz 不得把它当 DB 使用。\n- 只能通过 Wire 注入的 `asyncstore.Factory` 访问，禁止 `asyncstore.S` 全局单例。\n- 写操作后的缓存失效不适用该实现（它是周期全量替换）；需要一致性的数据走 store。\n- 禁止在 biz 内直接 import asyncstore 做旁路查询；需要时由依赖注入提供只读快照。",
+		Metadata: map[string]string{
+			"section": "",
+			"source": "conventions/web/webserver.md",
+		},
+		EmbedVec: nil,
+	},
+	{
+		Content: "8. Store 层\n\nStore 是持久化适配层：**唯一允许直接使用 GORM 的地方**。每个资源/表一个 store，标准 CRUD 复用 `genericstore`，只有自定义 SQL 才加 Expansion 方法。",
+		Metadata: map[string]string{
+			"section": "",
+			"source": "conventions/web/webserver.md",
+		},
+		EmbedVec: nil,
+	},
+	{
+		Content: "8.1 固定接口顺序与签名\n\n```go\ntype \u003cResource\u003eStore interface {\n    Create(ctx context.Context, obj *model.\u003cResource\u003eM) error\n    Update(ctx context.Context, obj *model.\u003cResource\u003eM) error\n    Delete(ctx context.Context, opts *where.Options) error\n    Get(ctx context.Context, opts *where.Options) (*model.\u003cResource\u003eM, error)\n    List(ctx context.Context, opts *where.Options) (int64, []*model.\u003cResource\u003eM, error)\n    \u003cResource\u003eExpansion\n}\n\ntype \u003cResource\u003eExpansion interface{}\n\ntype \u003cresource\u003eStore struct {\n    *genericstore.Store[model.\u003cResource\u003eM]\n}\n\nvar _ \u003cResource\u003eStore = (*\u003cresource\u003eStore)(nil)\n\nfunc new\u003cResource\u003eStore(s *store) *\u003cresource\u003eStore {\n    return \u0026\u003cresource\u003eStore{\n        Store: genericstore.NewStore[model.\u003cResource\u003eM](s, storelogger.NewLogger()),\n    }\n}\n```\n\n- 顺序固定为 Create → Update → Delete → Get → List → `\u003cResource\u003eExpansion`；Expansion 必须最后。\n- 实现嵌入 `*genericstore.Store[T]`；不要重写 CRUD。\n- 构造函数未导出 `new\u003cResource\u003eStore(s *store)`；只有 `IStore` 的访问器调用它。\n- 只有 generic store 无法表达的自定义 SQL/跨表操作，才在 `\u003cResource\u003eExpansion` 增方法并在实现中覆盖。",
+		Metadata: map[string]string{
+			"section": "",
+			"source": "conventions/web/webserver.md",
+		},
+		EmbedVec: nil,
+	},
+	{
+		Content: "8.2 IStore 聚合\n\n```go\ntype IStore interface {\n    DB(ctx context.Context, wheres ...where.Where) *gorm.DB\n    TX(ctx context.Context, fn func(ctx context.Context) error) error\n    Post() PostStore\n}\n```\n\n- 每个资源暴露 `\u003cResource\u003e() \u003cResource\u003eStore`，实现返回 `new\u003cResource\u003eStore(s)`。\n- 新增资源只改 `IStore` 和 `*store` 的方法，不修改 `store.ProviderSet`。\n- `IStore.DB` 只供 genericstore/高级场景使用；biz 不得用它做 CRUD/SQL。",
+		Metadata: map[string]string{
+			"section": "",
+			"source": "conventions/web/webserver.md",
+		},
+		EmbedVec: nil,
+	},
+	{
+		Content: "8.3 where 条件与错误\n\n- store 方法只接收 `*where.Options`，不构造 `where.F/where.P`、不追加业务过滤条件。\n- 例外：`\u003cResource\u003eExpansion` 的复杂查询/联表/聚合确实需要内部条件时，必须在该方法注释中说明理由。\n- store 只返回原始错误（包括 `gorm.ErrRecordNotFound`），不构造 errno、不做 HTTP 映射。\n- 错误映射归 biz；`grep -R \"errno\\.\" internal/\u003cserver\u003e/store` 必须为空。\n\n```go\nfunc (s *postStore) Get(ctx context.Context, opts *where.Options) (*model.PostM, error) {\n    return s.Store.Get(ctx, opts) // 原样传递，不追加条件\n}\n```",
+		Metadata: map[string]string{
+			"section": "",
+			"source": "conventions/web/webserver.md",
+		},
+		EmbedVec: nil,
+	},
+	{
+		Content: "8.4 事务与迁移\n\n- 唯一事务入口是 `s.TX(ctx, func(ctx context.Context) error {...})`；回调内继续使用传入的 ctx。\n- 禁止手写 `db.Begin/Commit/Rollback`。\n- 禁止嵌套 `TX`：内层会从 `s.db` 开新事务并覆盖 ctx 中的 txKey，破坏外层原子性。\n- 每个 model 在 `init()` 中 `registry.Register`；迁移只由 `Config.NewDB()` 里的 `registry.Migrate` 触发；禁止手工 `AutoMigrate`。",
+		Metadata: map[string]string{
+			"section": "",
+			"source": "conventions/web/webserver.md",
+		},
+		EmbedVec: nil,
+	},
+	{
+		Content: "8.5 asyncstore 边界与 FakeStore 例外\n\nasyncstore 是脚手架提供的**进程内只读缓存/假数据**，不是 store 层的一部分：\n\n- 定位：`Factory` 只暴露具体只读快照（如 `Fake()`）；数据源是进程内生成/预取，不访问 GORM。\n- 生命周期：单例；首次同步同步执行，之后按固定周期异步**全量替换**；无 TTL、无单条失效、无写后失效。\n- 装配：只能通过 Wire 注入的 `Factory` 使用；禁止包级 `asyncstore.S`；`ProviderSet` 若保留必须被 Wire 引用，否则删除，保持装配入口唯一。\n- 错误：首刷失败必须返回给调用方（构造函数返回 `(Factory, error)`），不能只记日志后继续。\n- 内存实现的 `FakeStore` 不嵌入 genericstore、不使用 GORM，是开发/演示例外；方法顺序/签名必须与资源 Store 一致，自定义错误语义与能力边界要写明。",
+		Metadata: map[string]string{
+			"section": "",
+			"source": "conventions/web/webserver.md",
+		},
+		EmbedVec: nil,
+	},
+	{
+		Content: "9. Model 层\n\nModel 是 GORM 持久化模型与 hook 的归属层，位于依赖链最底层。\n\n- `model` 只能 import `gorm.io/gorm`、`onexstack/pkg/rid`、`onexstack/pkg/store/registry`、标准库；禁止 import `biz`、`store`、`handler`、`validation`、`internal/registry`、`internal/apiserver`。\n- 物理表名为 `\u003ctablePrefix\u003e_\u003cresource\u003e`，用常量 `TableName\u003cResource\u003e` 承载，并实现 `func (*\u003cResource\u003eM) TableName() string`。\n- `created_at` / `updated_at` 使用 snake_case 列名与 `not null default current_timestamp`；GORM tag 的列名必须与查询条件一致。\n- 主键 `id` 使用自增；业务 ID `\u003cresource\u003e_id` 在 `AfterCreate(tx *gorm.DB)` 中用 `rid.NewResourceID(\"\u003cresource\u003e\").New(uint64(m.ID))` 生成，再用 `tx.Model(m).UpdateColumn(\"\u003cresource\u003e_id\", m.\u003cResource\u003eID)` 回写。禁止在 handler/biz 手工生成业务 ID。\n- 每个 model 在 `init()` 中 `registry.Register(\u0026\u003cResource\u003eM{})`；迁移只由 `Config.NewDB()` 里的 `registry.Migrate` 触发。\n- GORM hook 只维护当前行的字段；禁止在 hook 中调用外部服务、发布事件、做缓存失效或 import biz/store。\n\n```go\nconst TableNamePost = \"demo_apiserver_post\"\n\ntype PostM struct {\n    ID     int64  `gorm:\"column:id;primaryKey;autoIncrement:true\" json:\"id\"`\n    PostID string `gorm:\"column:post_id;not null;comment:Unique resource ID\" json:\"post_id\"`\n}\n\nfunc (*PostM) TableName() string { return TableNamePost }\n\nfunc (m *PostM) AfterCreate(tx *gorm.DB) error {\n    m.PostID = rid.NewResourceID(\"post\").New(uint64(m.ID))\n    return tx.Model(m).UpdateColumn(\"post_id\", m.PostID).Error\n}\n\nfunc init() { registry.Register(\u0026PostM{}) }\n```",
+		Metadata: map[string]string{
+			"section": "",
+			"source": "conventions/web/webserver.md",
+		},
+		EmbedVec: nil,
+	},
+	{
+		Content: "10. API 层\n\nAPI 层覆盖 DTO（proto）、参数校验、model↔DTO 转换、errno 与 HTTP 语义。",
+		Metadata: map[string]string{
+			"section": "",
+			"source": "conventions/web/webserver.md",
+		},
+		EmbedVec: nil,
+	},
+	{
+		Content: "10.1 DTO 只来自 proto\n\n- 所有请求/响应 DTO 定义在 `pkg/api/\u003cserver\u003e/v1/\u003cresource\u003e.proto`，package 为 `\u003cserver\u003e.v1`，go_package 为 `\u003cmodule\u003e/pkg/api/\u003cserver\u003e/v1;v1`。\n- 消息命名：`\u003cResource\u003e`、`Create\u003cResource\u003eRequest/Response`、`Update\u003cResource\u003eRequest/Response`、`Delete\u003cResource\u003eRequest/Response`、`Delete\u003cResource\u003esRequest/Response`、`Get\u003cResource\u003eRequest/Response`、`List\u003cResource\u003eRequest/Response`。\n- 禁止在 `internal/` 手写同义 DTO；proto 是 API 的单一事实源。\n- URI 参数用 `// @gotags: uri:\"\u003cresource\u003eID\"`；query 参数用 `// @gotags: form:\"offset\"` / `form:\"limit\"`；JSON body 字段不加 gotags。\n- 禁止手改 `.pb.go`、`.pb.defaults.go`；时间字段用 `google.protobuf.Timestamp`。\n\n```proto\nmessage GetPostRequest {\n  string postID = 1; // @gotags: uri:\"postID\"\n}\n```",
+		Metadata: map[string]string{
+			"section": "",
+			"source": "conventions/web/webserver.md",
+		},
+		EmbedVec: nil,
+	},
+	{
+		Content: "10.2 代码生成顺序\n\n固定顺序：`make deps` → `make protoc.\u003cserver\u003e` → `make generate`；涉及 `pkg/apis` 时再执行 `make gen-k8s`。生成产物必须入库且可重复生成。\n\n```bash\nmake protoc.\u003cserver\u003e \u0026\u0026 make generate\ngit diff --exit-code -- 'pkg/api/**/*.pb.go' 'pkg/generated/**' 'internal/**/wire_gen.go'\n```",
+		Metadata: map[string]string{
+			"section": "",
+			"source": "conventions/web/webserver.md",
+		},
+		EmbedVec: nil,
+	},
+	{
+		Content: "10.3 参数校验\n\n- 每个请求类型一个方法：`func (v *Validator) Validate\u003cRequestType\u003e(ctx context.Context, rq *v1.\u003cRequestType\u003e) error`。\n- 字段规则集中在 `Validate\u003cResource\u003eRules() genericvalidation.Rules`，key 必须是 **Go 字段名**（如 `\"PostID\"`、`\"Offset\"`），不是 JSON/proto 名。\n- 规则不得为空：至少覆盖必填字段、枚举/取值范围、字符串长度、分页范围（`Offset \u003e= 0`、`Limit \u003e 0` 且不超过上限）。\n- List 请求使用 `ValidateSelectedFields(rq, rules, \"Offset\", \"Limit\")`，只校验分页字段。\n- 校验失败返回 `errno.ErrInvalidArgument.WithMessage(...)`（400）；禁止裸 `fmt.Errorf`/`errors.New`。\n- 禁止依赖 Gin 的 `binding:\"required\"` 或 `validate:\"...\"` tag：onexstack binding 已把 Gin validator 置空。\n\n```go\nfunc (v *Validator) ValidatePostRules() genericvalidation.Rules {\n    return genericvalidation.Rules{\n        \"Limit\": func(value any) error {\n            if value.(int64) \u003c 0 || value.(int64) \u003e 100 {\n                return errno.ErrInvalidArgument.WithMessage(\"limit must be between 0 and 100\")\n            }\n            return nil\n        },\n    }\n}\n```",
+		Metadata: map[string]string{
+			"section": "",
+			"source": "conventions/web/webserver.md",
+		},
+		EmbedVec: nil,
+	},
+	{
+		Content: "10.4 Conversion\n\n- model ↔ DTO 转换集中在 `internal/\u003cserver\u003e/pkg/conversion/\u003cresource\u003e.go`。\n- 命名固定：`\u003cResource\u003eMTo\u003cResource\u003eV1`（model → API）、`\u003cResource\u003eV1To\u003cResource\u003eM`（API → model）。\n- 必须使用 `core.CopyWithConverters`（内置 `time.Time` ↔ `timestamppb.Timestamp` 转换），返回新分配的指针。\n- 禁止返回共享指针；禁止 `_ =` 静默丢弃复制错误。\n- nil 输入返回 nil；列表转换保持输入顺序；请求 DTO → model 可用 `core.Copy`，涉及时间字段仍用 `CopyWithConverters`。\n\n```go\nfunc PostMToPostV1(postM *model.PostM) (*v1.Post, error) {\n    if postM == nil {\n        return nil, nil\n    }\n    var post v1.Post\n    if err := core.CopyWithConverters(\u0026post, postM); err != nil {\n        return nil, fmt.Errorf(\"convert PostM to Post: %w\", err)\n    }\n    return \u0026post, nil\n}\n```\n\n若沿用单返回值签名，必须在函数内用 `slog.Error` 记录错误，禁止 `_ =`。",
+		Metadata: map[string]string{
+			"section": "",
+			"source": "conventions/web/webserver.md",
+		},
+		EmbedVec: nil,
+	},
+	{
+		Content: "10.5 errno 与 HTTP 语义\n\n每个资源在 `internal/pkg/errno/\u003cresource\u003e.go` 定义：\n\n```go\nvar ErrPostNotFound = errorsx.New(\n    http.StatusNotFound,\n    \"NotFound.PostNotFound\",\n    \"The requested post was not found.\",\n)\nvar ErrPostCreateFailed = errorsx.New(\n    http.StatusInternalServerError,\n    \"InternalError.PostCreateFailed\",\n    \"failed to create the post.\",\n)\n```\n\n- Reason 命名：`NotFound.\u003cResource\u003eNotFound`、`InternalError.\u003cResource\u003e\u003cOp\u003eFailed`、`InvalidArgument.\u003cDetail\u003e`；禁止在 handler/biz 里临时 `errorsx.New`。\n- 成功 200/201（全资源统一）；参数错误 400；未认证 401；无权限 403；不存在 404；唯一冲突 409；内部错误 500；未实现 501；超时 504。禁止「恒 200 + 业务错误码」。\n- 错误 body 为扁平 `{\"code\": \"...\", \"message\": \"...\"}`，禁止错误数组或嵌套 `data.error`。\n- 对外 `message` 禁止包含 SQL、DSN、表名、内部路径、堆栈、密钥、用户 ID/IP；详细原因只写日志。\n- 需要调用方继续 `errors.Is/As` 判断时用 `errorsx.Wrap(err)`；`WithMessage` 返回副本且丢弃 cause，只用于对外覆盖脱敏文案。\n- 同一错误只映射一次，禁止层层包码。\n\n| 场景 | HTTP | errno |\n|---|---|---|\n| `gorm.ErrRecordNotFound`（Get/Update） | 404 | `Err\u003cResource\u003eNotFound` |\n| 请求字段非法、分页越界 | 400 | `ErrInvalidArgument` |\n| 唯一键冲突 | 409 | 新增 `Err\u003cResource\u003eAlreadyExists` |\n| Expansion 未实现 | 501 | `ErrNotImplemented` |\n| 未认证/无权限 | 401/403 | `ErrUnauthenticated` / `ErrPermissionDenied` |\n| context 取消/超时 | 500/504 | `ErrOperationFailed` / `Err\u003cResource\u003eTimeout` |\n| 其他内部错误 | 500 | `Err\u003cResource\u003e\u003cOp\u003eFailed`（脱敏 message） |",
+		Metadata: map[string]string{
+			"section": "",
+			"source": "conventions/web/webserver.md",
+		},
+		EmbedVec: nil,
+	},
+	{
+		Content: "11. 新增资源 SOP\n\n只有**同时新增 model + store + biz + handler + proto + errno + validation + conversion**，才认定为「新资源」，走完整 SOP；否则先考虑扩展：\n\n- 现有表加字段/过滤/只读视图 → 改 model/proto/conversion/validation/biz，不新增 store 接口。\n- 复杂查询/联表/批量 → 在现有 `XStore` 增加 `XExpansion` 方法。\n- 分页/排序/过滤参数变化 → 扩展 `List\u003cResource\u003eRequest`，不新增 endpoint。\n- 调外部 HTTP → 新增机制 #1 typed client。\n- 声明式 k8s 资源 → 走 apiserver/controller-manager。\n\n| 步骤 | 产出物 | 门禁 |\n|---|---|---|\n| 1. 判定新增 vs 扩展 | 决策记录 | 能说清为什么必须新增 |\n| 2. 写 proto DTO + `@gotags` | `pkg/api/\u003cserver\u003e/v1/\u003cresource\u003e.proto` | 命名、go_package、uri/form 注解齐全 |\n| 3. 生成代码 | `.pb.go`、defaults、SDK | `make protoc.\u003cserver\u003e` 成功，无手改 |\n| 4. model + hook | `model/\u003cresource\u003e.go`、`model/hook_\u003cresource\u003e.go` | `TableName()`、`registry.Register`、`AfterCreate` |\n| 5. store + IStore 访问器 | `store/\u003cresource\u003e.go`、`store/store.go` | 固定方法顺序；嵌入 genericstore；构造未导出 |\n| 6. errno | `internal/pkg/errno/\u003cresource\u003e.go` | NotFound + 各 OpFailed |\n| 7. conversion | `pkg/conversion/\u003cresource\u003e.go` | 命名固定、返回新指针、不忽略错误 |\n| 8. validation | `pkg/validation/\u003cresource\u003e.go` | 每请求一个 Validate；规则非空；400 |\n| 9. biz + IBiz 访问器 | `biz/v1/\u003cresource\u003e/`、`biz/biz.go` | 接口 + 未导出实现 + New + 编译断言 |\n| 10. handler | `handler/\u003cresource\u003e.go` | 六方法 + `init(){Register}`；span/ctx |\n| 11. 装配检查 | `wire.go` / `wire_gen.go` | 通常无需改 Wire；新增客户端才改 |\n| 12. 验证 | 构建、冒烟、负例 | 见下节 |",
+		Metadata: map[string]string{
+			"section": "",
+			"source": "conventions/web/webserver.md",
+		},
+		EmbedVec: nil,
+	},
+	{
+		Content: "12. 验证、自检与反模式\n\n```bash\nmake protoc.\u003cserver\u003e\nmake generate\ngo build ./cmd/\u003cbinary\u003e/...\ncurl -i http://127.0.0.1:8080/healthz\ncurl -i http://127.0.0.1:8080/v1/v1/\u003cplural\u003e   # 必须 404\n```\n\n- `/healthz` 200；Create 返回 `\u003cresource\u003eID`；Get/Update 字段一致；Delete 后 Get 404。\n- not-exist 的 Get/Update 返回 404 而不是 500。\n- 错误 body 为扁平 `{code,message}`，不含 SQL/DSN/表名/路径/堆栈。\n- `make build`、`make test`、`make lint` 通过；生成物无 diff。\n\n分层自检：\n\n```bash\ngrep -R \"where\\.\\(F\\|P\\|NewWhere\\)\" internal/\u003cserver\u003e/store   # 应为空（Expansion 例外需注释）\ngrep -R \"errno\\.\" internal/\u003cserver\u003e/store                     # 必须为空\ngrep -R \"\\.Begin()\\|\\.Commit()\\|\\.Rollback()\" internal/\u003cserver\u003e # 必须为空\ngrep -R \"AutoMigrate\" internal/\u003cserver\u003e                        # 必须为空\ngrep -R \"_ = core.Copy\" internal/\u003cserver\u003e/pkg/conversion       # 必须为空\ngrep -R \"WithMessage(err.Error())\" internal/\u003cserver\u003e/biz       # 应为空\n```\n\n禁止模式：cmd 手工装配；跨层 import；共享表；硬编码 DB 路径；手改 `wire_gen.go`/`.pb.go`；恒 200 包裹错误；`WithMessage(err.Error())` 对外泄漏；store 中构造业务 where；Store 接口方法乱序；`gin.Default()`；`ShouldBind`；`AutoMigrate`。",
+		Metadata: map[string]string{
+			"section": "",
+			"source": "conventions/web/webserver.md",
+		},
+		EmbedVec: nil,
+	},
+	{
+		Content: "13. 相关规范\n\n- 分层原则：`harness convention architecture`\n- REST 语义：`harness convention rest-api`\n- 错误模型：`harness convention error-return`、`errorsx`\n- 可观测性：`harness convention observability`\n- 依赖注入：`harness convention dependency-injection`\n- GORM/事务：`harness convention database`\n- 薄 Handler/`@gotags`：`harness convention code-quality`",
+		Metadata: map[string]string{
+			"section": "",
+			"source": "conventions/web/webserver.md",
 		},
 		EmbedVec: nil,
 	},

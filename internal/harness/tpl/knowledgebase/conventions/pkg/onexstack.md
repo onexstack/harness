@@ -444,6 +444,8 @@ Uses a custom validator engine (replaces Gin's default validator).
 
 **Import:** `github.com/onexstack/onexstack/pkg/ptr`
 
+**Usage rules:** `harness convention code-quality` (r01/r02) — prefer `ptr.From`/`ptr.FromOr` over hand-written nil guards; use `ptr.To` instead of taking a temporary variable's address.
+
 | API | Signature | Description |
 |-----|-----------|-------------|
 | `To[T]` | `func To[T any](v T) *T` | Convert value to pointer |

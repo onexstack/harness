@@ -181,6 +181,7 @@ func validateProbe(name, which string, p *Probe) []error {
 	}
 	switch p.Kind() {
 	case ProbeExec:
+		// harness:ignore code-quality-r04: whitespace-only exec command is invalid
 		if strings.TrimSpace(p.Exec.Command) == "" {
 			return []error{fmt.Errorf("%w: %s: %s.exec needs a command", ErrBadCatalog, name, which)}
 		}

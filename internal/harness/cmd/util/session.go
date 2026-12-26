@@ -253,10 +253,12 @@ func RemovedCredentialError() error {
 
 	var found []string
 	for _, r := range removed {
+		// harness:ignore code-quality-r04: presence check for a deprecated env var
 		if strings.TrimSpace(os.Getenv(r.env)) != "" {
 			found = append(found, r.env+"（"+r.reason+"）")
 			continue
 		}
+		// harness:ignore code-quality-r04: presence check for a deprecated config key
 		if strings.TrimSpace(viper.GetString(r.key)) != "" {
 			found = append(found, "配置项 "+r.key+"（"+r.reason+"）")
 		}

@@ -557,6 +557,11 @@ var conditionalReview = map[string][]string{
 	"testify":       {"_test.go"},
 	"testing":       {"_test.go"},
 	"ci":            {".github", "makefile", "docker"},
+	"webserver": {
+		"/internal/", "cmd/", "configs/", ".proto",
+		"/handler/", "/biz/", "/store/", "/model/", "/pkg/api/",
+		"/errno/", "/validation/", "/conversion/", "asyncstore",
+	},
 }
 
 // FilterConventions prunes the convention catalog to the subset relevant to the

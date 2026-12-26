@@ -26,7 +26,7 @@ func (h *Handler) Create{{.Web.R.SingularName}}(c *fiber.Ctx) error {
 
 	var rq {{.M.APIAlias}}.Create{{.Web.R.SingularName}}Request
 	if err := c.BodyParser(&rq); err != nil {
-		return writeResponse(c, nil, errorsx.ErrBind.WithMessage(err.Error()))
+		return writeResponse(c, nil, errorsx.ErrBind.Wrap(err))
 	}
 	if err := h.val.ValidateCreate{{.Web.R.SingularName}}Request(c.UserContext(), &rq); err != nil {
 		return writeResponse(c, nil, err)
@@ -41,7 +41,7 @@ func (h *Handler) Update{{.Web.R.SingularName}}(c *fiber.Ctx) error {
 	var rq {{.M.APIAlias}}.Update{{.Web.R.SingularName}}Request
 	rq.{{.Web.R.SingularName}}ID = c.Params("{{.Web.R.SingularLowerFirst}}ID")
 	if err := c.BodyParser(&rq); err != nil {
-		return writeResponse(c, nil, errorsx.ErrBind.WithMessage(err.Error()))
+		return writeResponse(c, nil, errorsx.ErrBind.Wrap(err))
 	}
 	if err := h.val.ValidateUpdate{{.Web.R.SingularName}}Request(c.UserContext(), &rq); err != nil {
 		return writeResponse(c, nil, err)
@@ -67,7 +67,7 @@ func (h *Handler) Delete{{.Web.R.SingularName}}(c *fiber.Ctx) error {
 func (h *Handler) Delete{{.Web.R.CollectionName}}(c *fiber.Ctx) error {
 	var rq {{.M.APIAlias}}.Delete{{.Web.R.CollectionName}}Request
 	if err := c.BodyParser(&rq); err != nil {
-		return writeResponse(c, nil, errorsx.ErrBind.WithMessage(err.Error()))
+		return writeResponse(c, nil, errorsx.ErrBind.Wrap(err))
 	}
 	if err := h.val.ValidateDelete{{.Web.R.CollectionName}}Request(c.UserContext(), &rq); err != nil {
 		return writeResponse(c, nil, err)
@@ -102,7 +102,7 @@ func (h *Handler) Get{{.Web.R.SingularName}}(c *fiber.Ctx) error {
 func (h *Handler) List{{.Web.R.SingularName}}(c *fiber.Ctx) error {
 	var rq {{.M.APIAlias}}.List{{.Web.R.SingularName}}Request
 	if err := c.QueryParser(&rq); err != nil {
-		return writeResponse(c, nil, errorsx.ErrBind.WithMessage(err.Error()))
+		return writeResponse(c, nil, errorsx.ErrBind.Wrap(err))
 	}
 	if err := h.val.ValidateList{{.Web.R.SingularName}}Request(c.UserContext(), &rq); err != nil {
 		return writeResponse(c, nil, err)

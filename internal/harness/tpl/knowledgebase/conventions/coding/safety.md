@@ -267,4 +267,8 @@ func (c *Config) Get(key string) string {
 | Returning internal references | Return copies from exported functions |
 | Nil map field in struct | Lazy-init or use constructor |
 
+## Related Rules
+
+Whether a guard should exist at all is decided by `convention code-quality`: it covers `ptr.From`/`ptr.FromOr`, redundant defensive nil/empty checks, and meaningless `strings.TrimSpace`. This document covers what to do once a guard is genuinely needed.
+
 > **Level:** 强制 (Mandatory). Safety bugs are among the hardest to reproduce. These rules prevent the most common Go runtime panics and silent data corruption patterns.

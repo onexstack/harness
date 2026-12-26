@@ -1,0 +1,31 @@
+use: code-quality
+title: Code Quality & Signal Hygiene
+short: 'MANDATORY: ptr.From/FromOr instead of nil guards, no redundant defensive checks, no meaningless strings.TrimSpace, protobuf @gotags and thin handlers'
+doc: coding/code-quality.md
+rules:
+    - id: code-quality-r01
+      level: mandatory
+      statement: '可空指针用 ptr.From(p)（nil→零值）或 ptr.FromOr(p, def)（nil→默认值）；禁止 if p != nil { v = *p }。契约保证非 nil 时直接 *p；PATCH 语义（nil=未提供，保留旧值）保留 guard。'
+      anti_pattern: 'if p != nil { v = *p }'
+      check:
+        kind: go_ast
+        rule: ptr-if-deref
+    - id: code-quality-r02
+      level: mandatory
+      statement: '创建/比较/映射/拷贝指针统一用 ptr.To/Equal/EqualTo/Map/Clone；禁止手写指针 helper 或 t := v; &t。'
+      anti_pattern: 'tmp := v; p = &tmp'
+    - id: code-quality-r03
+      level: mandatory
+      statement: '防御性检查只写在信任边界（HTTP/CLI 入参、外部 API/SDK、配置、DB）；内部契约保证的必填字段不得重复判空/判空串。'
+      anti_pattern: 'for _, x := range internalData { if x.Name != "" { use(x.Name) } }'
+    - id: code-quality-r04
+      level: mandatory
+      statement: '字符串按原值校验，带空格即非法；禁止在条件里用 strings.TrimSpace(x) == "" 兜底。入口对自由文本归一化时 trim 一次并复用结果。'
+      anti_pattern: 'if strings.TrimSpace(name) == "" { continue }'
+      check:
+        kind: go_ast
+        rule: trimspace-empty
+    - id: code-quality-r05
+      level: mandatory
+      statement: '新增资源 API 必须走 harness create api：proto 字段带 @gotags（uri/form/json），handler 走 init() 注册 + core.HandleXxxRequest 薄透传（init() 仅限路由注册）。'
+      anti_pattern: 'handler 内手写 ShouldBind/响应封装，或 proto 字段缺少 @gotags'

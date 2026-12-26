@@ -15,6 +15,9 @@ type Metrics struct {
 	Meter                     metric.Meter
 	RESTResourceCreateCounter metric.Int64Counter
 	RESTResourceGetCounter    metric.Int64Counter
+	RESTResourceUpdateCounter metric.Int64Counter
+	RESTResourceDeleteCounter metric.Int64Counter
+	RESTResourceListCounter   metric.Int64Counter
 }
 
 var (
@@ -40,27 +43,61 @@ func Init(scope string) error {
         	metric.WithDescription("Total number of REST resource get requests"),
     	)
 
+    	updateCounter, _ := meter.Int64Counter(
+        	"{{.M.ProjectName | underscore}}_{{$D.Name}}_resources_updated_total",
+        	metric.WithDescription("Total number of REST resource update requests"),
+    	)
+
+    	deleteCounter, _ := meter.Int64Counter(
+        	"{{.M.ProjectName | underscore}}_{{$D.Name}}_resources_deleted_total",
+        	metric.WithDescription("Total number of REST resource delete requests"),
+    	)
+
+    	listCounter, _ := meter.Int64Counter(
+        	"{{.M.ProjectName | underscore}}_{{$D.Name}}_resources_listed_total",
+        	metric.WithDescription("Total number of REST resource list requests"),
+    	)
+
 		// Assign the global singleton.
 		M = &Metrics{
 			Meter:                     meter,
 			RESTResourceCreateCounter: createCounter,
 			RESTResourceGetCounter:    getCount,
+			RESTResourceUpdateCounter: updateCounter,
+			RESTResourceDeleteCounter: deleteCounter,
+			RESTResourceListCounter:   listCounter,
 		}
 	})
 
 	return nil
 }
 
+func recordResource(ctx context.Context, counter metric.Int64Counter, resource string) {
+	attrs := []attribute.KeyValue{attribute.String("resource", resource)}
+	counter.Add(ctx, 1, metric.WithAttributes(attrs...))
+}
+
 // RecordResourceCreate increments the counter for a resource creation operation.
 func (m *Metrics) RecordResourceCreate(ctx context.Context, resource string) {
-	attrs := []attribute.KeyValue{attribute.String("resource", resource)}
-
-	m.RESTResourceCreateCounter.Add(ctx, 1, metric.WithAttributes(attrs...))
+	recordResource(ctx, m.RESTResourceCreateCounter, resource)
 }
 
 // RecordResourceGet increments the counter for a resource retrieval operation.
 func (m *Metrics) RecordResourceGet(ctx context.Context, resource string) {
-	attrs := []attribute.KeyValue{attribute.String("resource", resource)}
+	recordResource(ctx, m.RESTResourceGetCounter, resource)
+}
 
-	m.RESTResourceGetCounter.Add(ctx, 1, metric.WithAttributes(attrs...))
+// RecordResourceUpdate increments the counter for a resource update operation.
+func (m *Metrics) RecordResourceUpdate(ctx context.Context, resource string) {
+	recordResource(ctx, m.RESTResourceUpdateCounter, resource)
+}
+
+// RecordResourceDelete increments the counter for a resource deletion operation.
+func (m *Metrics) RecordResourceDelete(ctx context.Context, resource string) {
+	recordResource(ctx, m.RESTResourceDeleteCounter, resource)
+}
+
+// RecordResourceList increments the counter for a resource list operation.
+func (m *Metrics) RecordResourceList(ctx context.Context, resource string) {
+	recordResource(ctx, m.RESTResourceListCounter, resource)
 }

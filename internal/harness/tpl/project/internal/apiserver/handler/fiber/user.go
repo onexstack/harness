@@ -16,7 +16,7 @@ import (
 func (h *Handler) Login(c *fiber.Ctx) error {
 	var rq {{.M.APIAlias}}.LoginRequest
 	if err := c.BodyParser(&rq); err != nil {
-		return writeResponse(c, nil, errorsx.ErrBind.WithMessage(err.Error()))
+		return writeResponse(c, nil, errorsx.ErrBind.Wrap(err))
 	}
 	if err := h.val.ValidateLoginRequest(c.UserContext(), &rq); err != nil {
 		return writeResponse(c, nil, err)
@@ -30,7 +30,7 @@ func (h *Handler) Login(c *fiber.Ctx) error {
 func (h *Handler) RefreshToken(c *fiber.Ctx) error {
 	var rq {{.M.APIAlias}}.RefreshTokenRequest
 	if err := c.BodyParser(&rq); err != nil {
-		return writeResponse(c, nil, errorsx.ErrBind.WithMessage(err.Error()))
+		return writeResponse(c, nil, errorsx.ErrBind.Wrap(err))
 	}
 
 	resp, err := h.biz.UserV1().RefreshToken(c.UserContext(), &rq)
@@ -42,7 +42,7 @@ func (h *Handler) ChangePassword(c *fiber.Ctx) error {
 	var rq {{.M.APIAlias}}.ChangePasswordRequest
 	rq.UserID = c.Params("userID")
 	if err := c.BodyParser(&rq); err != nil {
-		return writeResponse(c, nil, errorsx.ErrBind.WithMessage(err.Error()))
+		return writeResponse(c, nil, errorsx.ErrBind.Wrap(err))
 	}
 	if err := h.val.ValidateChangePasswordRequest(c.UserContext(), &rq); err != nil {
 		return writeResponse(c, nil, err)
@@ -65,7 +65,7 @@ func (h *Handler) CreateUser(c *fiber.Ctx) error {
 
 	var rq {{.M.APIAlias}}.CreateUserRequest
 	if err := c.BodyParser(&rq); err != nil {
-		return writeResponse(c, nil, errorsx.ErrBind.WithMessage(err.Error()))
+		return writeResponse(c, nil, errorsx.ErrBind.Wrap(err))
 	}
 	if err := h.val.ValidateCreateUserRequest(c.UserContext(), &rq); err != nil {
 		return writeResponse(c, nil, err)
@@ -80,7 +80,7 @@ func (h *Handler) UpdateUser(c *fiber.Ctx) error {
 	var rq {{.M.APIAlias}}.UpdateUserRequest
 	rq.UserID = c.Params("userID")
 	if err := c.BodyParser(&rq); err != nil {
-		return writeResponse(c, nil, errorsx.ErrBind.WithMessage(err.Error()))
+		return writeResponse(c, nil, errorsx.ErrBind.Wrap(err))
 	}
 	if err := h.val.ValidateUpdateUserRequest(c.UserContext(), &rq); err != nil {
 		return writeResponse(c, nil, err)
@@ -127,7 +127,7 @@ func (h *Handler) GetUser(c *fiber.Ctx) error {
 func (h *Handler) ListUser(c *fiber.Ctx) error {
 	var rq {{.M.APIAlias}}.ListUserRequest
 	if err := c.QueryParser(&rq); err != nil {
-		return writeResponse(c, nil, errorsx.ErrBind.WithMessage(err.Error()))
+		return writeResponse(c, nil, errorsx.ErrBind.Wrap(err))
 	}
 	if err := h.val.ValidateListUserRequest(c.UserContext(), &rq); err != nil {
 		return writeResponse(c, nil, err)

@@ -25,9 +25,10 @@ func (t Task) String() string {
 
 // Skip running the task if no version has changed
 func (t Task) Skip(_ *context.Context) bool {
-	return strings.TrimSpace(os.Getenv(envGpgKey)) == "" ||
-		strings.TrimSpace(os.Getenv(envGpgPassphrase)) == "" ||
-		strings.TrimSpace(os.Getenv(envGpgFingerprint)) == ""
+	key := strings.TrimSpace(os.Getenv(envGpgKey))
+	passphrase := strings.TrimSpace(os.Getenv(envGpgPassphrase))
+	fingerprint := strings.TrimSpace(os.Getenv(envGpgFingerprint))
+	return key == "" || passphrase == "" || fingerprint == ""
 }
 
 // Run the task to import a provided gpg key and enable gpg signing of commits

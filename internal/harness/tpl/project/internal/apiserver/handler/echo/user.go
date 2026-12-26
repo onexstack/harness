@@ -16,7 +16,7 @@ import (
 func (h *Handler) Login(c echo.Context) error {
 	var rq {{.M.APIAlias}}.LoginRequest
 	if err := c.Bind(&rq); err != nil {
-		return writeResponse(c, nil, errorsx.ErrBind.WithMessage(err.Error()))
+		return writeResponse(c, nil, errorsx.ErrBind.Wrap(err))
 	}
 	if err := h.val.ValidateLoginRequest(c.Request().Context(), &rq); err != nil {
 		return writeResponse(c, nil, err)
@@ -30,7 +30,7 @@ func (h *Handler) Login(c echo.Context) error {
 func (h *Handler) RefreshToken(c echo.Context) error {
 	var rq {{.M.APIAlias}}.RefreshTokenRequest
 	if err := c.Bind(&rq); err != nil {
-		return writeResponse(c, nil, errorsx.ErrBind.WithMessage(err.Error()))
+		return writeResponse(c, nil, errorsx.ErrBind.Wrap(err))
 	}
 
 	resp, err := h.biz.UserV1().RefreshToken(c.Request().Context(), &rq)
@@ -41,7 +41,7 @@ func (h *Handler) RefreshToken(c echo.Context) error {
 func (h *Handler) ChangePassword(c echo.Context) error {
 	var rq {{.M.APIAlias}}.ChangePasswordRequest
 	if err := c.Bind(&rq); err != nil {
-		return writeResponse(c, nil, errorsx.ErrBind.WithMessage(err.Error()))
+		return writeResponse(c, nil, errorsx.ErrBind.Wrap(err))
 	}
 	if err := h.val.ValidateChangePasswordRequest(c.Request().Context(), &rq); err != nil {
 		return writeResponse(c, nil, err)
@@ -64,7 +64,7 @@ func (h *Handler) CreateUser(c echo.Context) error {
 
 	var rq {{.M.APIAlias}}.CreateUserRequest
 	if err := c.Bind(&rq); err != nil {
-		return writeResponse(c, nil, errorsx.ErrBind.WithMessage(err.Error()))
+		return writeResponse(c, nil, errorsx.ErrBind.Wrap(err))
 	}
 	if err := h.val.ValidateCreateUserRequest(c.Request().Context(), &rq); err != nil {
 		return writeResponse(c, nil, err)
@@ -78,7 +78,7 @@ func (h *Handler) CreateUser(c echo.Context) error {
 func (h *Handler) UpdateUser(c echo.Context) error {
 	var rq {{.M.APIAlias}}.UpdateUserRequest
 	if err := c.Bind(&rq); err != nil {
-		return writeResponse(c, nil, errorsx.ErrBind.WithMessage(err.Error()))
+		return writeResponse(c, nil, errorsx.ErrBind.Wrap(err))
 	}
 	if err := h.val.ValidateUpdateUserRequest(c.Request().Context(), &rq); err != nil {
 		return writeResponse(c, nil, err)
@@ -92,7 +92,7 @@ func (h *Handler) UpdateUser(c echo.Context) error {
 func (h *Handler) DeleteUser(c echo.Context) error {
 	var rq {{.M.APIAlias}}.DeleteUserRequest
 	if err := c.Bind(&rq); err != nil {
-		return writeResponse(c, nil, errorsx.ErrBind.WithMessage(err.Error()))
+		return writeResponse(c, nil, errorsx.ErrBind.Wrap(err))
 	}
 	if err := h.val.ValidateDeleteUserRequest(c.Request().Context(), &rq); err != nil {
 		return writeResponse(c, nil, err)
@@ -115,7 +115,7 @@ func (h *Handler) GetUser(c echo.Context) error {
 
 	var rq {{.M.APIAlias}}.GetUserRequest
 	if err := c.Bind(&rq); err != nil {
-		return writeResponse(c, nil, errorsx.ErrBind.WithMessage(err.Error()))
+		return writeResponse(c, nil, errorsx.ErrBind.Wrap(err))
 	}
 	if err := h.val.ValidateGetUserRequest(c.Request().Context(), &rq); err != nil {
 		return writeResponse(c, nil, err)
@@ -129,7 +129,7 @@ func (h *Handler) GetUser(c echo.Context) error {
 func (h *Handler) ListUser(c echo.Context) error {
 	var rq {{.M.APIAlias}}.ListUserRequest
 	if err := c.Bind(&rq); err != nil {
-		return writeResponse(c, nil, errorsx.ErrBind.WithMessage(err.Error()))
+		return writeResponse(c, nil, errorsx.ErrBind.Wrap(err))
 	}
 	if err := h.val.ValidateListUserRequest(c.Request().Context(), &rq); err != nil {
 		return writeResponse(c, nil, err)

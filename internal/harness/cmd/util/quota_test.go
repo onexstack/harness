@@ -297,6 +297,39 @@ func TestGatePreRunEChainsAncestorFirst(t *testing.T) {
 	}
 }
 
+// TestGatePreRunESkipsAnnotatedLeaf keeps purely local commands usable
+// offline: the ancestor hook still runs, but no platform call is made.
+func TestGatePreRunESkipsAnnotatedLeaf(t *testing.T) {
+	srv, rec := newConsumeServer(t, http.StatusOK, summaryBody(0, 100))
+	f := gateFactory{session: sessionFor(t, srv.URL, machineCredential())}
+
+	var order []string
+	root := &cobra.Command{Use: "root"}
+	root.PersistentPreRunE = func(*cobra.Command, []string) error {
+		order = append(order, "root")
+		return nil
+	}
+	parent := &cobra.Command{Use: "parent"}
+	root.AddCommand(parent)
+	leaf := &cobra.Command{
+		Use:         "leaf",
+		Run:         func(*cobra.Command, []string) {},
+		Annotations: map[string]string{cmdutil.AnnotationNoQuota: "true"},
+	}
+	parent.AddCommand(leaf)
+	parent.PersistentPreRunE = cmdutil.GatePreRunE(parent, f)
+
+	if err := parent.PersistentPreRunE(leaf, nil); err != nil {
+		t.Fatalf("annotated leaf: %v", err)
+	}
+	if rec.calls.Load() != 0 {
+		t.Fatalf("platform was called %d times for an annotated leaf", rec.calls.Load())
+	}
+	if len(order) != 1 || order[0] != "root" {
+		t.Fatalf("ancestor hook did not run: %v", order)
+	}
+}
+
 func TestRequireQuotaToleratesNilFactory(t *testing.T) {
 	if err := cmdutil.RequireQuota(context.Background(), nil, "harness standard formula", nil); err != nil {
 		t.Fatalf("nil factory: %v", err)

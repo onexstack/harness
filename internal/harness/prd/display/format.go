@@ -119,6 +119,7 @@ func FormatToolResult(content string) string {
 	// Human plain output: show the full result, soft-wrapped with a hanging
 	// indent aligned under the "→ " marker.
 	if wrapEnabled() {
+		// harness:ignore code-quality-r04: blank-line detection in rendering
 		if strings.TrimSpace(text) == "" {
 			return ""
 		}

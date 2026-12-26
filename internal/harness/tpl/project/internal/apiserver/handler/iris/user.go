@@ -16,7 +16,7 @@ import (
 func (h *Handler) Login(ctx iris.Context) {
 	var rq {{.M.APIAlias}}.LoginRequest
 	if err := ctx.ReadJSON(&rq); err != nil {
-		writeResponse(ctx, nil, errorsx.ErrBind.WithMessage(err.Error()))
+		writeResponse(ctx, nil, errorsx.ErrBind.Wrap(err))
 		return
 	}
 	if err := h.val.ValidateLoginRequest(ctx.Request().Context(), &rq); err != nil {
@@ -32,7 +32,7 @@ func (h *Handler) Login(ctx iris.Context) {
 func (h *Handler) RefreshToken(ctx iris.Context) {
 	var rq {{.M.APIAlias}}.RefreshTokenRequest
 	if err := ctx.ReadJSON(&rq); err != nil {
-		writeResponse(ctx, nil, errorsx.ErrBind.WithMessage(err.Error()))
+		writeResponse(ctx, nil, errorsx.ErrBind.Wrap(err))
 		return
 	}
 
@@ -45,7 +45,7 @@ func (h *Handler) ChangePassword(ctx iris.Context) {
 	var rq {{.M.APIAlias}}.ChangePasswordRequest
 	rq.UserID = ctx.Params().GetString("userID")
 	if err := ctx.ReadJSON(&rq); err != nil {
-		writeResponse(ctx, nil, errorsx.ErrBind.WithMessage(err.Error()))
+		writeResponse(ctx, nil, errorsx.ErrBind.Wrap(err))
 		return
 	}
 	if err := h.val.ValidateChangePasswordRequest(ctx.Request().Context(), &rq); err != nil {
@@ -70,7 +70,7 @@ func (h *Handler) CreateUser(ctx iris.Context) {
 
 	var rq {{.M.APIAlias}}.CreateUserRequest
 	if err := ctx.ReadJSON(&rq); err != nil {
-		writeResponse(ctx, nil, errorsx.ErrBind.WithMessage(err.Error()))
+		writeResponse(ctx, nil, errorsx.ErrBind.Wrap(err))
 		return
 	}
 	if err := h.val.ValidateCreateUserRequest(ctx.Request().Context(), &rq); err != nil {
@@ -87,7 +87,7 @@ func (h *Handler) UpdateUser(ctx iris.Context) {
 	var rq {{.M.APIAlias}}.UpdateUserRequest
 	rq.UserID = ctx.Params().GetString("userID")
 	if err := ctx.ReadJSON(&rq); err != nil {
-		writeResponse(ctx, nil, errorsx.ErrBind.WithMessage(err.Error()))
+		writeResponse(ctx, nil, errorsx.ErrBind.Wrap(err))
 		return
 	}
 	if err := h.val.ValidateUpdateUserRequest(ctx.Request().Context(), &rq); err != nil {
@@ -138,7 +138,7 @@ func (h *Handler) GetUser(ctx iris.Context) {
 func (h *Handler) ListUser(ctx iris.Context) {
 	var rq {{.M.APIAlias}}.ListUserRequest
 	if err := ctx.ReadQuery(&rq); err != nil {
-		writeResponse(ctx, nil, errorsx.ErrBind.WithMessage(err.Error()))
+		writeResponse(ctx, nil, errorsx.ErrBind.Wrap(err))
 		return
 	}
 	if err := h.val.ValidateListUserRequest(ctx.Request().Context(), &rq); err != nil {

@@ -135,6 +135,7 @@ func (o *ProjectOptions) Complete(_ cmdutil.Factory, cmd *cobra.Command, args []
 
 	// Default config path if not provided (after RootDir is known).
 	// --config-base64 takes priority and needs no file.
+	// harness:ignore code-quality-r04: a blank config path selects the default
 	if strings.TrimSpace(o.Config) == "" && o.ConfigBase64 == "" {
 		config, err := resolveDefaultProjectConfig(o.RootDir)
 		if err != nil {

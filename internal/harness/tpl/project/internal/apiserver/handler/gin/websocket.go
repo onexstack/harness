@@ -281,7 +281,7 @@ func (h *Handler) handlePing(client *WSClient, msg *v1.WSMessage) {
 	// Note: using context.Background() as the request context is closed after upgrade.
 	response, err := h.biz.WSV1().Ping(context.Background(), rq)
 	if err != nil {
-		h.sendError(client, msg.ID, errno.ErrPing.WithMessage(err.Error()))
+		h.sendError(client, msg.ID, errno.ErrPing.Wrap(err))
 		return
 	}
 

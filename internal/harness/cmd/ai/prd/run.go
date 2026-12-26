@@ -779,7 +779,7 @@ func (o *RunOptions) reviewDiffWithFix(ctx context.Context, workDir, prdPath, st
 	// entirely (no review.md entry, no agent spawn).
 	if diff, err := review.DiffFrom(workDir, baseRef); err != nil {
 		return fmt.Errorf("read git diff: %w", err)
-	} else if strings.TrimSpace(diff) == "" {
+	} else if strings.TrimSpace(diff) == "" { // harness:ignore code-quality-r04: whitespace-only diff is empty
 		return nil
 	}
 

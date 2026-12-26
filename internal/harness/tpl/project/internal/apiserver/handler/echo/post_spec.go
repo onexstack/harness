@@ -27,7 +27,7 @@ func (h *Handler) Create{{$D.R.SingularName}}(c echo.Context) error {
 
 	var rq {{.M.APIAlias}}.Create{{$D.R.SingularName}}Request
 	if err := c.Bind(&rq); err != nil {
-		return writeResponse(c, nil, errorsx.ErrBind.WithMessage(err.Error()))
+		return writeResponse(c, nil, errorsx.ErrBind.Wrap(err))
 	}
 	if err := h.val.ValidateCreate{{$D.R.SingularName}}Request(c.Request().Context(), &rq); err != nil {
 		return writeResponse(c, nil, err)
@@ -41,7 +41,7 @@ func (h *Handler) Create{{$D.R.SingularName}}(c echo.Context) error {
 func (h *Handler) Update{{$D.R.SingularName}}(c echo.Context) error {
 	var rq {{.M.APIAlias}}.Update{{$D.R.SingularName}}Request
 	if err := c.Bind(&rq); err != nil {
-		return writeResponse(c, nil, errorsx.ErrBind.WithMessage(err.Error()))
+		return writeResponse(c, nil, errorsx.ErrBind.Wrap(err))
 	}
 	if err := h.val.ValidateUpdate{{$D.R.SingularName}}Request(c.Request().Context(), &rq); err != nil {
 		return writeResponse(c, nil, err)
@@ -55,7 +55,7 @@ func (h *Handler) Update{{$D.R.SingularName}}(c echo.Context) error {
 func (h *Handler) Delete{{$D.R.SingularName}}(c echo.Context) error {
 	var rq {{.M.APIAlias}}.Delete{{$D.R.SingularName}}Request
 	if err := c.Bind(&rq); err != nil {
-		return writeResponse(c, nil, errorsx.ErrBind.WithMessage(err.Error()))
+		return writeResponse(c, nil, errorsx.ErrBind.Wrap(err))
 	}
 	if err := h.val.ValidateDelete{{$D.R.SingularName}}Request(c.Request().Context(), &rq); err != nil {
 		return writeResponse(c, nil, err)
@@ -69,7 +69,7 @@ func (h *Handler) Delete{{$D.R.SingularName}}(c echo.Context) error {
 func (h *Handler) Delete{{$D.R.CollectionName}}(c echo.Context) error {
 	var rq {{.M.APIAlias}}.Delete{{$D.R.CollectionName}}Request
 	if err := c.Bind(&rq); err != nil {
-		return writeResponse(c, nil, errorsx.ErrBind.WithMessage(err.Error()))
+		return writeResponse(c, nil, errorsx.ErrBind.Wrap(err))
 	}
 	if err := h.val.ValidateDelete{{$D.R.CollectionName}}Request(c.Request().Context(), &rq); err != nil {
 		return writeResponse(c, nil, err)
@@ -92,7 +92,7 @@ func (h *Handler) Get{{$D.R.SingularName}}(c echo.Context) error {
 
 	var rq {{.M.APIAlias}}.Get{{$D.R.SingularName}}Request
 	if err := c.Bind(&rq); err != nil {
-		return writeResponse(c, nil, errorsx.ErrBind.WithMessage(err.Error()))
+		return writeResponse(c, nil, errorsx.ErrBind.Wrap(err))
 	}
 	if err := h.val.ValidateGet{{$D.R.SingularName}}Request(c.Request().Context(), &rq); err != nil {
 		return writeResponse(c, nil, err)
@@ -106,7 +106,7 @@ func (h *Handler) Get{{$D.R.SingularName}}(c echo.Context) error {
 func (h *Handler) List{{$D.R.SingularName}}(c echo.Context) error {
 	var rq {{.M.APIAlias}}.List{{$D.R.SingularName}}Request
 	if err := c.Bind(&rq); err != nil {
-		return writeResponse(c, nil, errorsx.ErrBind.WithMessage(err.Error()))
+		return writeResponse(c, nil, errorsx.ErrBind.Wrap(err))
 	}
 	if err := h.val.ValidateList{{$D.R.SingularName}}Request(c.Request().Context(), &rq); err != nil {
 		return writeResponse(c, nil, err)
@@ -125,7 +125,7 @@ func (h *Handler) {{ $op.Name }}(c echo.Context) error {
 {{- end }}{{- end }}
 {{- if $op.HasBody }}
 	if err := c.Bind(&rq); err != nil {
-		return writeResponse(c, nil, errorsx.ErrBind.WithMessage(err.Error()))
+		return writeResponse(c, nil, errorsx.ErrBind.Wrap(err))
 	}
 {{- end }}
 	resp, err := h.biz.{{ $D.R.BusinessFactoryName }}().{{ $op.Name }}(c.Request().Context(), &rq)

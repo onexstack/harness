@@ -19,7 +19,7 @@ import (
 func (h *Handler) Login(c context.Context, ctx *app.RequestContext) {
 	var rq {{.M.APIAlias}}.LoginRequest
 	if err := ctx.BindAndValidate(&rq); err != nil {
-		writeResponse(ctx, nil, errorsx.ErrBind.WithMessage(err.Error()))
+		writeResponse(ctx, nil, errorsx.ErrBind.Wrap(err))
 		return
 	}
 	if err := h.val.ValidateLoginRequest(c, &rq); err != nil {
@@ -35,7 +35,7 @@ func (h *Handler) Login(c context.Context, ctx *app.RequestContext) {
 func (h *Handler) RefreshToken(c context.Context, ctx *app.RequestContext) {
 	var rq {{.M.APIAlias}}.RefreshTokenRequest
 	if err := ctx.BindAndValidate(&rq); err != nil {
-		writeResponse(ctx, nil, errorsx.ErrBind.WithMessage(err.Error()))
+		writeResponse(ctx, nil, errorsx.ErrBind.Wrap(err))
 		return
 	}
 
@@ -48,7 +48,7 @@ func (h *Handler) ChangePassword(c context.Context, ctx *app.RequestContext) {
 	var rq {{.M.APIAlias}}.ChangePasswordRequest
 	rq.UserID = ctx.Param("userID")
 	if err := ctx.BindAndValidate(&rq); err != nil {
-		writeResponse(ctx, nil, errorsx.ErrBind.WithMessage(err.Error()))
+		writeResponse(ctx, nil, errorsx.ErrBind.Wrap(err))
 		return
 	}
 	if err := h.val.ValidateChangePasswordRequest(c, &rq); err != nil {
@@ -71,7 +71,7 @@ func (h *Handler) CreateUser(c context.Context, ctx *app.RequestContext) {
 
 	var rq {{.M.APIAlias}}.CreateUserRequest
 	if err := ctx.BindAndValidate(&rq); err != nil {
-		writeResponse(ctx, nil, errorsx.ErrBind.WithMessage(err.Error()))
+		writeResponse(ctx, nil, errorsx.ErrBind.Wrap(err))
 		return
 	}
 	if err := h.val.ValidateCreateUserRequest(c, &rq); err != nil {
@@ -88,7 +88,7 @@ func (h *Handler) UpdateUser(c context.Context, ctx *app.RequestContext) {
 	var rq {{.M.APIAlias}}.UpdateUserRequest
 	rq.UserID = ctx.Param("userID")
 	if err := ctx.BindAndValidate(&rq); err != nil {
-		writeResponse(ctx, nil, errorsx.ErrBind.WithMessage(err.Error()))
+		writeResponse(ctx, nil, errorsx.ErrBind.Wrap(err))
 		return
 	}
 	if err := h.val.ValidateUpdateUserRequest(c, &rq); err != nil {
@@ -137,7 +137,7 @@ func (h *Handler) GetUser(c context.Context, ctx *app.RequestContext) {
 func (h *Handler) ListUser(c context.Context, ctx *app.RequestContext) {
 	var rq {{.M.APIAlias}}.ListUserRequest
 	if err := ctx.BindAndValidate(&rq); err != nil {
-		writeResponse(ctx, nil, errorsx.ErrBind.WithMessage(err.Error()))
+		writeResponse(ctx, nil, errorsx.ErrBind.Wrap(err))
 		return
 	}
 	if err := h.val.ValidateListUserRequest(c, &rq); err != nil {

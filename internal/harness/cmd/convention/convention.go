@@ -222,6 +222,7 @@ func conventionGroups() []string {
 		"Platform & Development",
 		"AI & Methodology",
 		"Scaffold & Tooling",
+		"Web Backend",
 		"Web Frontend",
 	}
 }

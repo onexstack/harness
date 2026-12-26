@@ -48,6 +48,7 @@ func (ws *WebServer) Complete(proj *Project) *WebServer {
 	ws.ServerGen = NewServerGen(proj, ws.BinaryName)
 
 	// Default gRPC service name to UpperFirst(ComponentName), e.g., "Apiserver".
+	// harness:ignore code-quality-r04: blank optional config falls back to the default
 	if strings.TrimSpace(ws.GRPCServiceName) == "" {
 		ws.GRPCServiceName = strutil.UpperFirst(ws.Name)
 	}
@@ -58,6 +59,7 @@ func (ws *WebServer) Complete(proj *Project) *WebServer {
 	}
 
 	// Default SDK generation type from the web framework.
+	// harness:ignore code-quality-r04: blank optional config falls back to the default
 	if strings.TrimSpace(ws.SDKType) == "" {
 		ws.SDKType = known.DefaultSDKType(ws.WebFramework)
 	}

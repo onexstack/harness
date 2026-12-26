@@ -25,7 +25,7 @@ func (h *Handler) Create{{.Web.R.SingularName}}(ctx iris.Context) {
 
 	var rq {{.M.APIAlias}}.Create{{.Web.R.SingularName}}Request
 	if err := ctx.ReadJSON(&rq); err != nil {
-		writeResponse(ctx, nil, errorsx.ErrBind.WithMessage(err.Error()))
+		writeResponse(ctx, nil, errorsx.ErrBind.Wrap(err))
 		return
 	}
 	if err := h.val.ValidateCreate{{.Web.R.SingularName}}Request(ctx.Request().Context(), &rq); err != nil {
@@ -42,7 +42,7 @@ func (h *Handler) Update{{.Web.R.SingularName}}(ctx iris.Context) {
 	var rq {{.M.APIAlias}}.Update{{.Web.R.SingularName}}Request
 	rq.{{.Web.R.SingularName}}ID = ctx.Params().GetString("{{.Web.R.SingularLowerFirst}}ID")
 	if err := ctx.ReadJSON(&rq); err != nil {
-		writeResponse(ctx, nil, errorsx.ErrBind.WithMessage(err.Error()))
+		writeResponse(ctx, nil, errorsx.ErrBind.Wrap(err))
 		return
 	}
 	if err := h.val.ValidateUpdate{{.Web.R.SingularName}}Request(ctx.Request().Context(), &rq); err != nil {
@@ -71,7 +71,7 @@ func (h *Handler) Delete{{.Web.R.SingularName}}(ctx iris.Context) {
 func (h *Handler) Delete{{.Web.R.CollectionName}}(ctx iris.Context) {
 	var rq {{.M.APIAlias}}.Delete{{.Web.R.CollectionName}}Request
 	if err := ctx.ReadJSON(&rq); err != nil {
-		writeResponse(ctx, nil, errorsx.ErrBind.WithMessage(err.Error()))
+		writeResponse(ctx, nil, errorsx.ErrBind.Wrap(err))
 		return
 	}
 	if err := h.val.ValidateDelete{{.Web.R.CollectionName}}Request(ctx.Request().Context(), &rq); err != nil {
@@ -109,7 +109,7 @@ func (h *Handler) Get{{.Web.R.SingularName}}(ctx iris.Context) {
 func (h *Handler) List{{.Web.R.SingularName}}(ctx iris.Context) {
 	var rq {{.M.APIAlias}}.List{{.Web.R.SingularName}}Request
 	if err := ctx.ReadQuery(&rq); err != nil {
-		writeResponse(ctx, nil, errorsx.ErrBind.WithMessage(err.Error()))
+		writeResponse(ctx, nil, errorsx.ErrBind.Wrap(err))
 		return
 	}
 	if err := h.val.ValidateList{{.Web.R.SingularName}}Request(ctx.Request().Context(), &rq); err != nil {

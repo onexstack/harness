@@ -7,6 +7,7 @@ import (
 
 	"github.com/spf13/cobra"
 
+	cmdutil "code.feizaonet.com/ai/harness/internal/harness/cmd/util"
 	"code.feizaonet.com/ai/harness/internal/harness/convention/check"
 )
 
@@ -22,6 +23,8 @@ func newCheckCmd() *cobra.Command {
 		rules    string
 		fail     bool
 	)
+	annotations := toolAnnotations("Convention Check")
+	annotations[cmdutil.AnnotationNoQuota] = "true"
 	cmd := &cobra.Command{
 		Use:   "check [paths...]",
 		Short: "Check Go code against the machine-checkable convention rules",
@@ -33,7 +36,7 @@ are advice a model follows on its own.
 Exit status is zero even when findings exist, so an MCP client receives the
 list. Pass --fail-on-findings in CI to turn findings into a non-zero status.`,
 		Args:        cobra.ArbitraryArgs,
-		Annotations: toolAnnotations("Convention Check"),
+		Annotations: annotations,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if len(args) == 0 {
 				args = []string{"."}

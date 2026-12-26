@@ -86,14 +86,15 @@ func (b *{{$D.R.SingularLowerFirst}}Biz) Create(ctx context.Context, rq *{{.M.AP
 	_ = core.Copy(&{{$D.R.SingularLowerFirst}}M, rq)
 	// TODO: Retrieve the UserID from the custom context and assign it as needed.
 	// {{$D.R.SingularLowerFirst}}M.UserID = contextx.UserID(ctx)
-                                                                                
+
 	slog.InfoContext(ctx, "creating {{$D.R.SingularLower}} in database")
 
 	if err := b.store.{{$D.R.SingularName}}().Create(ctx, &{{$D.R.SingularLowerFirst}}M); err != nil {
     	{{- if $D.WithOTel}}
 		core.RecordSpanError(ctx, span, err)
     	{{- end}}
-		return nil, errno.Err{{$D.R.SingularName}}CreateFailed.WithMessage(err.Error())
+		slog.ErrorContext(ctx, "failed to create {{$D.R.SingularLower}}", "error", err)
+		return nil, errno.Err{{$D.R.SingularName}}CreateFailed.Wrap(err)
 	}
 
 	{{- if $D.WithOTel}}
@@ -104,17 +105,36 @@ func (b *{{$D.R.SingularLowerFirst}}Biz) Create(ctx context.Context, rq *{{.M.AP
 
 // Update implements the Update method of the {{$D.R.SingularName}}Biz.
 func (b *{{$D.R.SingularLowerFirst}}Biz) Update(ctx context.Context, rq *{{.M.APIAlias}}.Update{{$D.R.SingularName}}Request) (*{{.M.APIAlias}}.Update{{$D.R.SingularName}}Response, error) {
-	whr := where.F("{{$D.R.SingularLower}}_id", rq.{{$D.R.SingularName}}ID)
-	{{$D.R.SingularLowerFirst}}M, err := b.store.{{$D.R.SingularName}}().Get(ctx, whr)
+	{{- if $D.WithOTel}}
+    ctx, span := otel.Tracer("biz").Start(ctx, "{{$D.R.SingularLowerFirst}}Biz.Update")
+    defer span.End()
+    {{- end}}
+
+	// Read-modify-write must run inside a single transaction.
+	err := b.store.TX(ctx, func(ctx context.Context) error {
+		whr := where.F("{{$D.R.SingularLower}}_id", rq.{{$D.R.SingularName}}ID)
+		{{$D.R.SingularLowerFirst}}M, err := b.store.{{$D.R.SingularName}}().Get(ctx, whr)
+		if err != nil {
+			if errors.Is(err, gorm.ErrRecordNotFound) {
+				return errno.Err{{$D.R.SingularName}}NotFound
+			}
+			return errno.Err{{$D.R.SingularName}}UpdateFailed.Wrap(err)
+		}
+
+		// TODO: copy the updatable request fields onto {{$D.R.SingularLowerFirst}}M.
+		// Example: {{$D.R.SingularLowerFirst}}M.Status = rq.Status
+
+		if err := b.store.{{$D.R.SingularName}}().Update(ctx, {{$D.R.SingularLowerFirst}}M); err != nil {
+			return errno.Err{{$D.R.SingularName}}UpdateFailed.Wrap(err)
+		}
+		return nil
+	})
 	if err != nil {
-		return nil, errno.Err{{$D.R.SingularName}}UpdateFailed.WithMessage(err.Error())
-	}
-
-    // TODO: Apply updates to {{$D.R.SingularLowerFirst}}M from rq.
-    // Example: {{$D.R.SingularLowerFirst}}M.Status = rq.Status
-
-	if err := b.store.{{$D.R.SingularName}}().Update(ctx, {{$D.R.SingularLowerFirst}}M); err != nil {
-		return nil, errno.Err{{$D.R.SingularName}}UpdateFailed.WithMessage(err.Error())
+		{{- if $D.WithOTel}}
+		core.RecordSpanError(ctx, span, err)
+		{{- end}}
+		slog.ErrorContext(ctx, "failed to update {{$D.R.SingularLower}}", "error", err)
+		return nil, err
 	}
 
 	return &{{.M.APIAlias}}.Update{{$D.R.SingularName}}Response{}, nil
@@ -122,10 +142,18 @@ func (b *{{$D.R.SingularLowerFirst}}Biz) Update(ctx context.Context, rq *{{.M.AP
 
 // Delete implements the Delete method of the {{$D.R.SingularName}}Biz.
 func (b *{{$D.R.SingularLowerFirst}}Biz) Delete(ctx context.Context, rq *{{.M.APIAlias}}.Delete{{$D.R.SingularName}}Request) (*{{.M.APIAlias}}.Delete{{$D.R.SingularName}}Response, error) {
+	{{- if $D.WithOTel}}
+    ctx, span := otel.Tracer("biz").Start(ctx, "{{$D.R.SingularLowerFirst}}Biz.Delete")
+    defer span.End()
+    {{- end}}
+
 	whr := where.F("{{$D.R.SingularLower}}_id", rq.{{$D.R.SingularName}}ID)
 	if err := b.store.{{$D.R.SingularName}}().Delete(ctx, whr); err != nil {
+		{{- if $D.WithOTel}}
+		core.RecordSpanError(ctx, span, err)
+		{{- end}}
 		slog.ErrorContext(ctx, "failed to delete {{$D.R.SingularLower}}", "error", err)
-		return nil, errno.Err{{$D.R.SingularName}}DeleteFailed.WithMessage(err.Error())
+		return nil, errno.Err{{$D.R.SingularName}}DeleteFailed.Wrap(err)
 	}
 
 	return &{{.M.APIAlias}}.Delete{{$D.R.SingularName}}Response{}, nil
@@ -133,10 +161,18 @@ func (b *{{$D.R.SingularLowerFirst}}Biz) Delete(ctx context.Context, rq *{{.M.AP
 
 // DeleteCollection implements the DeleteCollection method of the {{$D.R.SingularName}}Biz.
 func (b *{{$D.R.SingularLowerFirst}}Biz) DeleteCollection(ctx context.Context, rq *v1.Delete{{$D.R.CollectionName}}Request) (*v1.Delete{{$D.R.CollectionName}}Response, error) {
+	{{- if $D.WithOTel}}
+    ctx, span := otel.Tracer("biz").Start(ctx, "{{$D.R.SingularLowerFirst}}Biz.DeleteCollection")
+    defer span.End()
+    {{- end}}
+
     whr := where.F("{{$D.R.SingularLower}}_id", rq.{{$D.R.SingularName}}IDs)
     if err := b.store.{{$D.R.SingularName}}().Delete(ctx, whr); err != nil {
+		{{- if $D.WithOTel}}
+		core.RecordSpanError(ctx, span, err)
+		{{- end}}
         slog.ErrorContext(ctx, "failed to delete {{$D.R.PluralLower}}", "error", err)
-        return nil, errno.Err{{$D.R.SingularName}}DeleteFailed.WithMessage(err.Error())
+        return nil, errno.Err{{$D.R.SingularName}}DeleteFailed.Wrap(err)
     }
 
     return &v1.Delete{{$D.R.CollectionName}}Response{}, nil
@@ -151,7 +187,7 @@ func (b *{{$D.R.SingularLowerFirst}}Biz) Get(ctx context.Context, rq *{{.M.APIAl
 	span.SetAttributes(attribute.String("{{$D.R.SingularLowerFirst}}_id", rq.{{$D.R.SingularName}}ID))
     {{- end}}
 
-	slog.InfoContext(ctx, "retrieving job from database", "job_id", rq.{{$D.R.SingularName}}ID)
+	slog.InfoContext(ctx, "retrieving {{$D.R.SingularLower}} from database", "{{$D.R.SingularLower}}_id", rq.{{$D.R.SingularName}}ID)
 
 	whr := where.F("{{$D.R.SingularLower}}_id", rq.{{$D.R.SingularName}}ID)
 	{{$D.R.SingularLowerFirst}}M, err := b.store.{{$D.R.SingularName}}().Get(ctx, whr)
@@ -162,7 +198,7 @@ func (b *{{$D.R.SingularLowerFirst}}Biz) Get(ctx context.Context, rq *{{.M.APIAl
         if errors.Is(err, gorm.ErrRecordNotFound) {
             return nil, errno.Err{{$D.R.SingularName}}NotFound
         }
-		return nil, errno.Err{{$D.R.SingularName}}GetFailed.WithMessage(err.Error())
+		return nil, errno.Err{{$D.R.SingularName}}GetFailed.Wrap(err)
 	}
 
 	return &{{.M.APIAlias}}.Get{{$D.R.SingularName}}Response{ {{$D.R.SingularName}}: conversion.{{$D.R.MapModelToAPIFunc}}({{$D.R.SingularLowerFirst}}M)}, nil
@@ -170,10 +206,18 @@ func (b *{{$D.R.SingularLowerFirst}}Biz) Get(ctx context.Context, rq *{{.M.APIAl
 
 // List implements the List method of the {{$D.R.SingularName}}Biz.
 func (b *{{$D.R.SingularLowerFirst}}Biz) List(ctx context.Context, rq *{{.M.APIAlias}}.List{{$D.R.SingularName}}Request) (*{{.M.APIAlias}}.List{{$D.R.SingularName}}Response, error) {
+	{{- if $D.WithOTel}}
+    ctx, span := otel.Tracer("biz").Start(ctx, "{{$D.R.SingularLowerFirst}}Biz.List")
+    defer span.End()
+    {{- end}}
+
 	whr := where.P(int(rq.Offset), int(rq.Limit))
 	count, {{$D.R.SingularLowerFirst}}List, err := b.store.{{$D.R.SingularName}}().List(ctx, whr)
 	if err != nil {
-		return nil, errno.Err{{$D.R.SingularName}}ListFailed.WithMessage(err.Error())
+		{{- if $D.WithOTel}}
+		core.RecordSpanError(ctx, span, err)
+		{{- end}}
+		return nil, errno.Err{{$D.R.SingularName}}ListFailed.Wrap(err)
 	}
 
 	// Concurrent processing for list items conversion/enrichment.
@@ -200,8 +244,11 @@ func (b *{{$D.R.SingularLowerFirst}}Biz) List(ctx context.Context, rq *{{.M.APIA
 	}
 
 	if err := eg.Wait(); err != nil {
+		{{- if $D.WithOTel}}
+		core.RecordSpanError(ctx, span, err)
+		{{- end}}
 		slog.ErrorContext(ctx, "error during concurrent {{$D.R.SingularLower}} processing", "error", err)
-		return nil, errno.Err{{$D.R.SingularName}}ListFailed.WithMessage(err.Error())
+		return nil, errno.Err{{$D.R.SingularName}}ListFailed.Wrap(err)
 	}
 
 	// Reassemble the result in the correct order.
